@@ -116,7 +116,7 @@ class PegawaiSeeder extends Seeder
 
     public function run(): void
     {
-        $this->command->info('🌱 Mulai import data pegawai...');
+        $this->command->info(' Mulai import data pegawai...');
         $this->command->newLine();
 
         $inserted = 0;
@@ -157,17 +157,17 @@ class PegawaiSeeder extends Seeder
                 'password' => $this->defaultPassword,
             ]);
 
-            $this->command->info("✅ {$nama} → @{$username}");
+            $this->command->info(" {$nama} → @{$username}");
             $inserted++;
         }
 
         $this->command->newLine();
-        $this->command->info('📊 Selesai!');
+        $this->command->info(' Selesai!');
         $this->command->info("   Berhasil insert: {$inserted}");
         $this->command->info("   Skip          : {$skipped}");
         $this->command->info('   Total data    : '.count($this->pegawai));
         $this->command->newLine();
-        $this->command->info("🔑 Password default: {$this->defaultPassword}");
+        $this->command->info(" Password default: {$this->defaultPassword}");
     }
 
     private function generateUsername(string $nama): string

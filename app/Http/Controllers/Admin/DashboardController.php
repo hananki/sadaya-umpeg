@@ -11,8 +11,8 @@ use App\Models\User;
 use App\Models\Kendaraan;
 use App\Models\PajakKendaraan;
 use App\Models\Surat;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -30,107 +30,12 @@ class DashboardController extends Controller
 
     public function index()
     {
-        $role = Auth::user()->role;
+        Booking::syncExpiredStatuses();
 
         // ==========================================
-        // 1. DASHBOARD PENGELOLA ABSENSI
+        // DASHBOARD UTAMA (Bisa dilihat semua role)
         // ==========================================
-        if ($role === 'pengelola_absensi') {
-            $totalAbsensiSesi = AbsensiSesi::count();
-            $hadir = AbsensiDetail::where('status_kehadiran', 'hadir')->count();
-            $tidak = AbsensiDetail::where('status_kehadiran', 'tidak')->count();
-            $belumAbsen = AbsensiDetail::whereNull('status_kehadiran')->count();
 
-            // Data untuk Grafik 7 Hari Terakhir
-            $trenKehadiran = [];
-            $trenTidakHadir = [];
-            $labelTanggal = [];
-            
-            for ($i = 6; $i >= 0; $i--) {
-                $date = now()->subDays($i);
-                $labelTanggal[] = $date->format('d M');
-                
-                $trenKehadiran[] = AbsensiDetail::whereDate('created_at', $date->format('Y-m-d'))
-                    ->where('status_kehadiran', 'hadir')->count();
-                    
-                $trenTidakHadir[] = AbsensiDetail::whereDate('created_at', $date->format('Y-m-d'))
-                    ->where('status_kehadiran', 'tidak')->count();
-            }
-
-            // AMBIL 5 PEGAWAI YANG BELUM ABSEN HARI INI
-            // Logika: Pegawai aktif yang TIDAK punya data absensi dengan status 'hadir' hari ini
-            $pegawaiBelumAbsen = User::where('status', 'aktif')
-                ->where(function ($q) {
-                    // Hanya cek pegawai biasa (bukan admin)
-                    $q->where('is_admin', false)->where('role', '!=', 'admin');
-                })
-                ->whereDoesntHave('absensiDetails', function($q) {
-                    // Cari yang tidak punya record 'hadir' hari ini
-                    $q->whereDate('created_at', now()->toDateString())
-                      ->where('status_kehadiran', 'hadir');
-                })
-                ->limit(5)
-                ->get();
-
-            return view('admin.dashboard.absensi', compact(
-                'totalAbsensiSesi', 'hadir', 'tidak', 'belumAbsen',
-                'trenKehadiran', 'trenTidakHadir', 'labelTanggal', 'pegawaiBelumAbsen'
-            ));
-        }
-
-        // ==========================================
-        // 2. DASHBOARD PENGELOLA AULA
-        // ==========================================
-        if ($role === 'pengelola_aula') {
-            $totalBookings = Booking::count();
-            $pendingBookings = Booking::where('status', 'pending')->count();
-            $approvedBookings = Booking::where('status', 'approved')->count();
-            $completedBookings = Booking::where('status', 'completed')->count();
-
-            // 5 Aula Paling Sering Dipakai
-            $topAula = Aula::withCount('bookings')
-                ->orderBy('bookings_count', 'desc')
-                ->limit(5)
-                ->get();
-
-            // 5 Booking Terbaru
-            $recentBookings = Booking::with(['user', 'aula'])
-                ->orderBy('created_at', 'desc')
-                ->limit(5)
-                ->get();
-
-            return view('admin.dashboard.aula', compact(
-                'totalBookings', 'pendingBookings', 'approvedBookings', 'completedBookings', 
-                'topAula', 'recentBookings'
-            ));
-        }
-
-        // ==========================================
-        // 3. DASHBOARD PENGELOLA SURAT
-        // ==========================================
-        if ($role === 'pengelola_surat') {
-            $suratHariIni = Surat::whereDate('created_at', now()->toDateString())->count();
-            $suratMingguIni = Surat::whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count();
-            $suratBulanIni = Surat::whereMonth('created_at', now()->month)
-                ->whereYear('created_at', now()->year)
-                ->count();
-            $suratTahunIni = Surat::whereYear('created_at', now()->year)->count();
-
-            // 5 Surat Terakhir
-            $suratTerakhir = Surat::with('user')
-                ->orderBy('created_at', 'desc')
-                ->limit(5)
-                ->get();
-
-            return view('admin.dashboard.surat', compact(
-                'suratHariIni', 'suratMingguIni', 'suratBulanIni', 'suratTahunIni', 'suratTerakhir'
-            ));
-        }
-
-        // ==========================================
-        // 4. DASHBOARD ADMIN (Tampilan Penuh)
-        // ==========================================
-        
         // ===== STATISTIK PENGGUNA =====
         $totalUsers = User::count();
         $totalAdmins = User::where('is_admin', true)->orWhere('role', 'admin')->count();
@@ -158,6 +63,27 @@ class DashboardController extends Controller
         $hadir = AbsensiDetail::where('status_kehadiran', 'hadir')->count();
         $tidak = AbsensiDetail::where('status_kehadiran', 'tidak')->count();
         $belumAbsen = AbsensiDetail::whereNull('status_kehadiran')->count();
+
+        // ===== DETAIL STATUS ABSENSI PER SESI =====
+        $absensiSesiStats = AbsensiSesi::query()
+            ->withCount([
+                'details as hadir_count' => fn ($q) => $q->where('status_kehadiran', 'hadir'),
+                'details as tidak_count' => fn ($q) => $q->where('status_kehadiran', 'tidak'),
+                'details as belum_count' => fn ($q) => $q->whereNull('status_kehadiran'),
+            ])
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
+            ->limit(15)
+            ->get(['id', 'nama_sesi', 'tanggal'])
+            ->map(fn ($sesi) => [
+                'id' => $sesi->id,
+                'nama_sesi' => $sesi->nama_sesi,
+                'tanggal' => $sesi->tanggal->translatedFormat('d M Y'),
+                'hadir' => (int) $sesi->hadir_count,
+                'tidak' => (int) $sesi->tidak_count,
+                'belum' => (int) $sesi->belum_count,
+            ])
+            ->values();
         
         $izin = 0;
         $sakit = 0;
@@ -167,13 +93,6 @@ class DashboardController extends Controller
         $bookingThisMonth = Booking::whereMonth('created_at', now()->month)
             ->whereYear('created_at', now()->year)
             ->count();
-
-        // ===== BOOKING BERDASARKAN STATUS (untuk chart) =====
-        $bookingByStatus = Booking::select('status', DB::raw('count(*) as total'))
-            ->groupBy('status')
-            ->get()
-            ->pluck('total', 'status')
-            ->toArray();
 
         // ===== BOOKING TREND - 12 BULAN TERAKHIR =====
         $bookingTrend = [];
@@ -205,11 +124,60 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        // ===== AULA PALING SERING DIBOOK =====
-        $topAula = Aula::withCount('bookings')
-            ->orderBy('bookings_count', 'desc')
+        // ===== TOP 5 USER PALING SERING HADIR & TIDAK HADIR =====
+        $topHadirUsers = User::query()
+            ->whereHas('absensiDetails', fn ($q) => $q->where('status_kehadiran', 'hadir'))
+            ->withCount([
+                'absensiDetails as hadir_count' => fn ($q) => $q->where('status_kehadiran', 'hadir'),
+            ])
+            ->orderByDesc('hadir_count')
+            ->orderBy('name')
             ->limit(5)
-            ->get();
+            ->get(['id', 'name', 'bidang', 'jabatan']);
+
+        $topTidakHadirUsers = User::query()
+            ->whereHas('absensiDetails', fn ($q) => $q->where('status_kehadiran', 'tidak'))
+            ->withCount([
+                'absensiDetails as tidak_hadir_count' => fn ($q) => $q->where('status_kehadiran', 'tidak'),
+            ])
+            ->orderByDesc('tidak_hadir_count')
+            ->orderBy('name')
+            ->limit(5)
+            ->get(['id', 'name', 'bidang', 'jabatan']);
+
+        // ===== KALENDER BOOKING AULA =====
+        $calendarAulas = Aula::where('status_aktif', true)
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'kapasitas', 'lokasi'])
+            ->map(fn ($aula) => [
+                'id' => $aula->id,
+                'nama' => $aula->nama,
+                'kapasitas' => $aula->kapasitas,
+                'lokasi' => $aula->lokasi,
+                'booking_url' => route('booking.show', $aula->id),
+            ])
+            ->values();
+
+        $calendarBookings = Booking::with('aula:id,nama')
+            ->whereIn('status', ['pending', 'approved'])
+            ->whereBetween('tanggal_booking', [
+                now()->subMonths(2)->startOfMonth()->toDateString(),
+                now()->addMonths(6)->endOfMonth()->toDateString(),
+            ])
+            ->orderBy('tanggal_booking')
+            ->get(['id', 'aula_id', 'tanggal_booking', 'nama_penanggung_jawab', 'keperluan', 'sesi_waktu', 'status'])
+            ->map(fn ($booking) => [
+                'id' => $booking->id,
+                'aula_id' => $booking->aula_id,
+                'aula_nama' => $booking->aula->nama ?? 'Aula',
+                'tanggal' => Carbon::parse($booking->tanggal_booking)->format('Y-m-d'),
+                'penanggung_jawab' => $booking->nama_penanggung_jawab ?? '-',
+                'keperluan' => $booking->keperluan ?? '-',
+                'sesi' => ucfirst($booking->sesi_waktu ?? '-'),
+                'sesi_raw' => strtolower((string) ($booking->sesi_waktu ?? '')),
+                'status' => $booking->status,
+            ])
+            ->values();
 
         // ===== STATISTIK KENDARAAN (TAMBAHAN) =====
         $totalKendaraan = Kendaraan::count();
@@ -264,16 +232,19 @@ class DashboardController extends Controller
             'hadir',
             'tidak',
             'belumAbsen',
+            'absensiSesiStats',
             'izin',
             'sakit',
             'alpa',
             'bookingThisMonth',
-            'bookingByStatus',
             'bookingTrend',
             'absensiDistribution',
             'userDistribution',
             'recentBookings',
-            'topAula',
+            'topHadirUsers',
+            'topTidakHadirUsers',
+            'calendarAulas',
+            'calendarBookings',
             'totalKendaraan',
             'kendaraanAktif',
             'pajakMendesak',

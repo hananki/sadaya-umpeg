@@ -20,23 +20,29 @@
     $jumlahHari = cal_days_in_month(CAL_GREGORIAN, $bulan, $tahun);
     $hariPertama = date('w', strtotime("$tahun-$bulan-01"));
     
-    $bookedDates = \App\Models\Booking::where('aula_id', $aula->id)
+    $activeBookingsShow = \App\Models\Booking::where('aula_id', $aula->id)
         ->whereMonth('tanggal_booking', $bulan)
         ->whereYear('tanggal_booking', $tahun)
         ->whereIn('status', ['pending', 'approved'])
-        ->pluck('tanggal_booking')
-        ->map(function($date) {
-            return \Carbon\Carbon::parse($date)->format('Y-m-d');
-        })
-        ->toArray();
+        ->get(['tanggal_booking', 'nama_penanggung_jawab', 'sesi_waktu', 'keperluan']);
+
+    $groupedShow = $activeBookingsShow->groupBy(fn($b) => \Carbon\Carbon::parse($b->tanggal_booking)->format('Y-m-d'));
+
+    $bookedSessionsByDate = $groupedShow->map(function ($items) {
+        return $items->pluck('sesi_waktu')->map(fn($s) => strtolower((string) $s))->unique()->values()->toArray();
+    })->toArray();
+
+    $dateStatusMapShow = $groupedShow->map(function ($items) {
+        $sesis = $items->pluck('sesi_waktu')->map(fn($s) => strtolower((string) $s))->all();
+        $hasSeharian = in_array('seharian', $sesis, true);
+        $hasPagi = in_array('pagi', $sesis, true);
+        $hasSiang = in_array('siang', $sesis, true);
+
+        return ($hasSeharian || ($hasPagi && $hasSiang)) ? 'full' : 'partial';
+    })->toArray();
 
     // Detail booking per tanggal (untuk tooltip keperluan)
-    $bookingMapShow = \App\Models\Booking::where('aula_id', $aula->id)
-        ->whereMonth('tanggal_booking', $bulan)
-        ->whereYear('tanggal_booking', $tahun)
-        ->whereIn('status', ['pending', 'approved'])
-        ->get(['tanggal_booking', 'nama_penanggung_jawab', 'sesi_waktu', 'keperluan'])
-        ->groupBy(fn($b) => \Carbon\Carbon::parse($b->tanggal_booking)->format('Y-m-d'))
+    $bookingMapShow = $groupedShow
         ->map(fn($items) => $items->map(fn($b) => [
             'nama' => $b->nama_penanggung_jawab ?? 'Tanpa Nama',
             'sesi' => ucfirst($b->sesi_waktu ?? '-'),
@@ -269,8 +275,10 @@
                                     @php
                                         $dateString = sprintf('%04d-%02d-%02d', $tahun, $bulan, $day);
                                         $isToday = $dateString === $today;
-                                        $isBooked = in_array($dateString, $bookedDates);
-                                        $isPast = $dateString < $today;
+                                        $dateStatus = $dateStatusMapShow[$dateString] ?? null;
+                                        $isFullBooked = $dateStatus === 'full';
+                                        $isPartialBooked = $dateStatus === 'partial';
+                                        $isPast = $dateString < $today || ($isToday && now()->format('H:i:s') >= '17:00:00');
                                         $isSelected = $dateString === $selectedDate;
                                         $bookingsHariIniShow = $bookingMapShow[$dateString] ?? [];
                                         $jumlahShow = count($bookingsHariIniShow);
@@ -280,18 +288,22 @@
                                     <div class="relative aspect-square">
                                         <button type="button"
                                             data-date="{{ $dateString }}"
+                                            data-status="{{ $dateStatus ?? 'available' }}"
                                             class="show-cal-cell w-full h-full rounded-lg text-sm sm:text-base font-semibold transition
                                                 {{ $isPast ? 'text-gray-300 cursor-not-allowed' : '' }}
-                                                {{ $isBooked ? 'bg-red-500 text-white' : '' }}
-                                                {{ $isSelected && !$isBooked && !$isPast ? 'bg-indigo-600 text-white ring-2 ring-indigo-300' : '' }}
-                                                {{ !$isPast && !$isBooked && !$isSelected ? 'hover:bg-gray-100 text-gray-700' : '' }}
+                                                {{ !$isPast && $isFullBooked ? 'bg-red-500 text-white cursor-not-allowed' : '' }}
+                                                {{ !$isPast && $isPartialBooked ? 'bg-amber-400 text-amber-950 hover:bg-amber-500' : '' }}
+                                                {{ $isSelected && !$isFullBooked && !$isPartialBooked && !$isPast ? 'bg-indigo-600 text-white ring-2 ring-indigo-300' : '' }}
+                                                {{ !$isPast && !$isFullBooked && !$isPartialBooked && !$isSelected ? 'hover:bg-gray-100 text-gray-700' : '' }}
                                                 {{ $isToday ? 'ring-1 ring-indigo-400 ring-offset-1' : '' }}
                                             "
                                             {{ $isPast ? 'disabled' : '' }}
                                             @if($isPast)
                                                 disabled
-                                            @elseif($isBooked)
+                                            @elseif($isFullBooked)
                                                 onclick='showCalTooltipShow(event, "{{ $tanggalDisplayShow }}", {{ $jumlahShow }}, @json($bookingsHariIniShow)); event.preventDefault();'
+                                            @elseif($isPartialBooked)
+                                                onclick='selectDate(this, "{{ $dateString }}"); showCalTooltipShow(event, "{{ $tanggalDisplayShow }}", {{ $jumlahShow }}, @json($bookingsHariIniShow));'
                                             @else
                                                 onclick="selectDate(this, '{{ $dateString }}')"
                                             @endif
@@ -331,14 +343,18 @@
                                 @endfor
                             </div>
 
-                            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 mt-4 text-xs sm:text-sm">
+                            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-4 text-xs sm:text-sm">
                                 <div class="flex items-center gap-1.5 sm:gap-2">
                                     <span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-indigo-600"></span>
                                     <span class="text-gray-600">Dipilih</span>
                                 </div>
                                 <div class="flex items-center gap-1.5 sm:gap-2">
+                                    <span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-amber-400"></span>
+                                    <span class="text-gray-600">Sesi Sebagian</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 sm:gap-2">
                                     <span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-red-500"></span>
-                                    <span class="text-gray-600">Terbooking</span>
+                                    <span class="text-gray-600">Penuh / Seharian</span>
                                 </div>
                                 <div class="flex items-center gap-1.5 sm:gap-2">
                                     <span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 border-gray-300 bg-white"></span>
@@ -350,27 +366,36 @@
                         <!-- Sesi Waktu -->
                         <div class="mb-4 sm:mb-5">
                             <label class="block text-sm sm:text-base font-semibold text-gray-700 mb-3">Pilih Sesi Waktu</label>
-                            <div class="space-y-2.5">
-                                <label class="flex items-center p-3 sm:p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
-                                    <input type="radio" name="sesi_waktu" value="pagi" class="w-5 h-5 text-indigo-600" required>
-                                    <div class="ml-3 sm:ml-4">
-                                        <p class="text-sm sm:text-base font-semibold text-gray-800">Sesi Pagi</p>
-                                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">08:00 - 12:00 WIB</p>
+                            <div class="space-y-2.5" id="sesi-options-container">
+                                <label data-sesi-label="pagi" class="flex items-center justify-between p-3 sm:p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
+                                    <div class="flex items-center">
+                                        <input type="radio" name="sesi_waktu" value="pagi" class="w-5 h-5 text-indigo-600" required>
+                                        <div class="ml-3 sm:ml-4">
+                                            <p class="text-sm sm:text-base font-semibold text-gray-800">Sesi Pagi</p>
+                                            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">08:00 - 12:00 WIB</p>
+                                        </div>
                                     </div>
+                                    <span data-sesi-badge="pagi" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
                                 </label>
-                                <label class="flex items-center p-3 sm:p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
-                                    <input type="radio" name="sesi_waktu" value="siang" class="w-5 h-5 text-indigo-600">
-                                    <div class="ml-3 sm:ml-4">
-                                        <p class="text-sm sm:text-base font-semibold text-gray-800">Sesi Siang</p>
-                                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">13:00 - 17:00 WIB</p>
+                                <label data-sesi-label="siang" class="flex items-center justify-between p-3 sm:p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
+                                    <div class="flex items-center">
+                                        <input type="radio" name="sesi_waktu" value="siang" class="w-5 h-5 text-indigo-600">
+                                        <div class="ml-3 sm:ml-4">
+                                            <p class="text-sm sm:text-base font-semibold text-gray-800">Sesi Siang</p>
+                                            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">13:00 - 17:00 WIB</p>
+                                        </div>
                                     </div>
+                                    <span data-sesi-badge="siang" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
                                 </label>
-                                <label class="flex items-center p-3 sm:p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
-                                    <input type="radio" name="sesi_waktu" value="seharian" class="w-5 h-5 text-indigo-600">
-                                    <div class="ml-3 sm:ml-4">
-                                        <p class="text-sm sm:text-base font-semibold text-gray-800">Sehari Penuh</p>
-                                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">08:00 - 17:00 WIB</p>
+                                <label data-sesi-label="seharian" class="flex items-center justify-between p-3 sm:p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50">
+                                    <div class="flex items-center">
+                                        <input type="radio" name="sesi_waktu" value="seharian" class="w-5 h-5 text-indigo-600">
+                                        <div class="ml-3 sm:ml-4">
+                                            <p class="text-sm sm:text-base font-semibold text-gray-800">Sehari Penuh</p>
+                                            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">08:00 - 17:00 WIB</p>
+                                        </div>
                                     </div>
+                                    <span data-sesi-badge="seharian" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
                                 </label>
                             </div>
                         </div>
@@ -459,19 +484,77 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-    // ===== Tanggal Booking =====
-    function selectDate(element, date) {
-        document.querySelectorAll('.grid-cols-7 button[data-date]').forEach(btn => {
-            btn.classList.remove('bg-indigo-600', 'text-white', 'ring-2', 'ring-indigo-300');
-            if (!btn.disabled && !btn.classList.contains('bg-red-500')) {
-                btn.classList.add('hover:bg-gray-100', 'text-gray-700');
+    const bookedSessionsByDate = @json($bookedSessionsByDate);
+    const todayDateStr = '{{ date("Y-m-d") }}';
+    const currentServerTime = '{{ now()->format("H:i:s") }}';
+
+    function updateSessionAvailability(date) {
+        const booked = bookedSessionsByDate[date] || [];
+        const hasSeharian = booked.includes('seharian');
+        const hasPagi = booked.includes('pagi');
+        const hasSiang = booked.includes('siang');
+
+        const isToday = date === todayDateStr;
+        const pastPagi = isToday && currentServerTime >= '12:00:00';
+        const pastSiang = isToday && currentServerTime >= '17:00:00';
+
+        const reasons = {
+            pagi: hasSeharian || hasPagi ? 'Sudah dibooking' : (pastPagi ? 'Jadwal lewat' : null),
+            siang: hasSeharian || hasSiang ? 'Sudah dibooking' : (pastSiang ? 'Jadwal lewat' : null),
+            seharian: hasSeharian || hasPagi || hasSiang ? 'Tidak tersedia' : (pastPagi ? 'Jadwal pagi lewat' : null),
+        };
+
+        let firstEnabled = null;
+        let checkedStillValid = false;
+
+        ['pagi', 'siang', 'seharian'].forEach(sesi => {
+            const label = document.querySelector(`[data-sesi-label="${sesi}"]`);
+            const input = label?.querySelector('input[type="radio"]');
+            const badge = document.querySelector(`[data-sesi-badge="${sesi}"]`);
+            if (!label || !input || !badge) return;
+
+            const reason = reasons[sesi];
+            if (reason) {
+                input.disabled = true;
+                input.checked = false;
+                label.classList.add('opacity-50', 'cursor-not-allowed', 'bg-gray-50');
+                label.classList.remove('cursor-pointer', 'hover:bg-gray-50');
+                badge.textContent = reason;
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700';
+            } else {
+                input.disabled = false;
+                label.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-gray-50');
+                label.classList.add('cursor-pointer', 'hover:bg-gray-50');
+                badge.textContent = 'Tersedia';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+                if (!firstEnabled) firstEnabled = input;
+                if (input.checked) checkedStillValid = true;
             }
         });
-        
+
+        if (!checkedStillValid && firstEnabled) {
+            firstEnabled.checked = true;
+        }
+    }
+
+    // ===== Tanggal Booking =====
+    function selectDate(element, date) {
+        document.querySelectorAll('#booking-calendar-grid button[data-date]').forEach(btn => {
+            if (!btn.disabled && btn.dataset.status !== 'full') {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'ring-2', 'ring-indigo-300');
+                if (btn.dataset.status === 'partial') {
+                    btn.classList.add('bg-amber-400', 'text-amber-950', 'hover:bg-amber-500');
+                } else {
+                    btn.classList.add('hover:bg-gray-100', 'text-gray-700');
+                }
+            }
+        });
+
+        element.classList.remove('hover:bg-gray-100', 'text-gray-700', 'bg-amber-400', 'text-amber-950', 'hover:bg-amber-500');
         element.classList.add('bg-indigo-600', 'text-white', 'ring-2', 'ring-indigo-300');
-        element.classList.remove('hover:bg-gray-100', 'text-gray-700');
-        
+
         document.getElementById('tanggal_booking_hidden').value = date;
+        updateSessionAvailability(date);
     }
 
     // ===== Cek Ketersediaan =====
@@ -520,7 +603,8 @@
             input.addEventListener('change', checkAvailability);
         });
         
-        const firstAvailable = document.querySelector('#booking-calendar-grid button[data-date]:not([disabled]):not(.bg-red-500)');
+        const firstAvailable = document.querySelector('#booking-calendar-grid button[data-date][data-status="available"]:not([disabled])')
+            || document.querySelector('#booking-calendar-grid button[data-date][data-status="partial"]:not([disabled])');
         if (firstAvailable) {
             firstAvailable.click();
         }

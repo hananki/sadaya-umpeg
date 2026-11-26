@@ -7,11 +7,14 @@
     // Deteksi halaman aktif
     $isSoundPage = request()->routeIs('admin.settings.sound');
     $isSessionsPage = request()->routeIs('admin.settings.sessions');
+    
+    // TAMBAHAN BARU: Deteksi Halaman Drive
+    $isDrivePage = request()->routeIs('admin.settings.drive');
 @endphp
 
 @extends($layout)
 
-@section('title', $isSessionsPage ? 'Sesi & Perangkat' : ($isSoundPage ? 'Suara Notifikasi' : 'Template Chatbot'))
+@section('title', $isSessionsPage ? 'Sesi & Perangkat' : ($isSoundPage ? 'Suara Notifikasi' : ($isDrivePage ? 'Pengaturan Google Drive' : 'Template Chatbot')))
 
 @section('content')
 @php
@@ -84,6 +87,7 @@
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 translate-y-3"
              x-transition:enter-end="opacity-100 translate-y-0">
+             
             @if($isSessionsPage)
                 @include('admin.settings.sessions', [
                     'histories' => $histories,
@@ -95,6 +99,9 @@
                     'soundType' => $soundType,
                     'soundFile' => $soundFile,
                 ])
+            @elseif($isDrivePage)
+                {{-- TAMBAHAN BARU: Panggil view drive --}}
+                @include('admin.settings.drive')
             @else
                 @include('admin.settings.chatbot', ['templates' => $templates, 'keywordsOf' => $keywordsOf])
             @endif
@@ -102,7 +109,7 @@
     </div>
 </div>
 
-@if(!$isSoundPage && !$isSessionsPage)
+@if(!$isSoundPage && !$isSessionsPage && !$isDrivePage)
     @include('admin.settings.scripts', ['templateData' => $templateData])
 @endif
 @endsection

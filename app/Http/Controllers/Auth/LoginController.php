@@ -70,6 +70,7 @@ class LoginController extends Controller
         // Proses login normal
         if (Auth::attempt($credentials, $request->filled('remember'))) {
             $request->session()->regenerate();
+            $request->session()->put('login_started_at', now()->timestamp);
 
             $user = Auth::user();
             $role = $user->role;
@@ -82,7 +83,7 @@ class LoginController extends Controller
                 'pengelola_surat' => redirect()->route('admin.kelolasurat.index'),
                 'pengelola_aula' => redirect()->route('admin.kelolabooking.index'),
                 'pengelola_absensi' => redirect()->route('admin.absensi.index'),
-                default => redirect()->route('booking.index'), // User biasa
+                default => redirect()->route('admin.dashboard.index'), // User biasa ke dashboard
             };
         }
 

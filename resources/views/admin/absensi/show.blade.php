@@ -269,13 +269,39 @@
                                                 </label>
                                             </div>
 
-                                            <input type="text" 
-                                                   name="keterangan[{{ $p->id }}]" 
-                                                   id="keterangan-{{ $p->id }}"
-                                                   value="{{ $p->keterangan }}"
-                                                   placeholder="Keterangan (alasan tidak hadir)..."
-                                                   {{ $p->status_kehadiran === 'tidak' && !$sesi->is_locked ? '' : 'disabled' }}
-                                                   class="w-full max-w-md px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-400">
+                                            @php
+                                                $presetKeterangan = ['Izin', 'Sakit', 'Tanpa Keterangan'];
+                                                $ketValue = trim((string) ($p->keterangan ?? ''));
+                                                $isKetPreset = in_array($ketValue, $presetKeterangan, true);
+                                                $isKetLainnya = $ketValue !== '' && ! $isKetPreset;
+                                                $ketDisabled = ! ($p->status_kehadiran === 'tidak' && ! $sesi->is_locked);
+                                            @endphp
+                                            <div class="w-full max-w-md space-y-2">
+                                                <select id="keterangan-select-{{ $p->id }}"
+                                                        onchange="handleKeteranganSelect({{ $p->id }})"
+                                                        {{ $ketDisabled ? 'disabled' : '' }}
+                                                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-400">
+                                                    <option value="">-- Pilih Keterangan --</option>
+                                                    <option value="Izin" {{ $ketValue === 'Izin' ? 'selected' : '' }}>Izin</option>
+                                                    <option value="Sakit" {{ $ketValue === 'Sakit' ? 'selected' : '' }}>Sakit</option>
+                                                    <option value="Tanpa Keterangan" {{ $ketValue === 'Tanpa Keterangan' ? 'selected' : '' }}>Tanpa Keterangan</option>
+                                                    <option value="__lainnya__" {{ $isKetLainnya ? 'selected' : '' }}>Lainnya (Isi Manual)</option>
+                                                </select>
+
+                                                <input type="text"
+                                                       id="keterangan-manual-{{ $p->id }}"
+                                                       value="{{ $isKetLainnya ? $ketValue : '' }}"
+                                                       oninput="handleKeteranganManual({{ $p->id }})"
+                                                       placeholder="Tulis keterangan lainnya..."
+                                                       {{ $ketDisabled ? 'disabled' : '' }}
+                                                       class="{{ $isKetLainnya ? '' : 'hidden' }} w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-400">
+
+                                                <input type="hidden"
+                                                       name="keterangan[{{ $p->id }}]"
+                                                       id="keterangan-{{ $p->id }}"
+                                                       value="{{ $p->keterangan }}"
+                                                       {{ $ketDisabled ? 'disabled' : '' }}>
+                                            </div>
                                         </div>
                                     </td>
 
@@ -492,10 +518,57 @@
         autosaveTimer = setTimeout(autosaveAbsensi, 350);
     }
 
+    // ===== Keterangan Select & Manual =====
+    function setKeteranganDisabled(userId, disabled) {
+        const hidden = document.getElementById(`keterangan-${userId}`);
+        const select = document.getElementById(`keterangan-select-${userId}`);
+        const manual = document.getElementById(`keterangan-manual-${userId}`);
+
+        if (hidden) hidden.disabled = disabled;
+        if (select) select.disabled = disabled;
+        if (manual) manual.disabled = disabled;
+
+        if (disabled) {
+            if (hidden) hidden.value = '';
+            if (select) select.value = '';
+            if (manual) {
+                manual.value = '';
+                manual.classList.add('hidden');
+            }
+        }
+    }
+
+    function handleKeteranganSelect(userId) {
+        const hidden = document.getElementById(`keterangan-${userId}`);
+        const select = document.getElementById(`keterangan-select-${userId}`);
+        const manual = document.getElementById(`keterangan-manual-${userId}`);
+        if (!hidden || !select || !manual) return;
+
+        if (select.value === '__lainnya__') {
+            manual.classList.remove('hidden');
+            hidden.value = manual.value;
+            manual.focus();
+        } else {
+            manual.classList.add('hidden');
+            manual.value = '';
+            hidden.value = select.value;
+        }
+
+        scheduleAutosave();
+    }
+
+    function handleKeteranganManual(userId) {
+        const hidden = document.getElementById(`keterangan-${userId}`);
+        const manual = document.getElementById(`keterangan-manual-${userId}`);
+        if (!hidden || !manual) return;
+
+        hidden.value = manual.value;
+        scheduleAutosave();
+    }
+
     // ===== Toggle keterangan & JAM OTOMATIS =====
     function toggleKeterangan(userId) {
         const radios = document.querySelectorAll(`input[name="kehadiran[${userId}]"]`);
-        const keterangan = document.getElementById(`keterangan-${userId}`);
         const waktuInput = document.getElementById(`waktu-${userId}`);
 
         let selected = null;
@@ -506,7 +579,7 @@
         });
 
         if (selected === 'tidak') {
-            keterangan.disabled = false;
+            setKeteranganDisabled(userId, false);
             if (waktuInput) {
                 waktuInput.value = '';
             }
@@ -515,8 +588,7 @@
         }
 
         if (selected === 'hadir') {
-            keterangan.disabled = true;
-            keterangan.value = '';
+            setKeteranganDisabled(userId, true);
 
             if (waktuInput && !waktuInput.value) {
                 const now = new Date();
@@ -563,10 +635,7 @@
                         radioHadir.checked = true;
                         radioHadir.dispatchEvent(new Event('change', { bubbles: true }));
                     }
-                    if (keterangan) {
-                        keterangan.disabled = true;
-                        keterangan.value = '';
-                    }
+                    setKeteranganDisabled(id, true);
                     if (waktuInput && !waktuInput.value) {
                         waktuInput.value = currentTime;
                     }
@@ -613,9 +682,7 @@
                         radioTidak.checked = true;
                         radioTidak.dispatchEvent(new Event('change', { bubbles: true }));
                     }
-                    if (keterangan) {
-                        keterangan.disabled = false;
-                    }
+                    setKeteranganDisabled(id, false);
                     if (waktuInput) {
                         waktuInput.value = '';
                     }

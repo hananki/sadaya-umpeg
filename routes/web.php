@@ -23,8 +23,20 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // ========== HALAMAN UTAMA ==========
-Route::get('/', function () {
-    return redirect()->route('booking.index');
+Route::get('/', function (Request $request) {
+    /** @var \App\Models\User|null $user */
+    $user = $request->user();
+
+    if ($user !== null) {
+        return match ($user->role) {
+            'pengelola_surat' => redirect()->route('admin.kelolasurat.index'),
+            'pengelola_aula' => redirect()->route('admin.kelolabooking.index'),
+            'pengelola_absensi' => redirect()->route('admin.absensi.index'),
+            default => redirect()->route('admin.dashboard.index'),
+        };
+    }
+
+    return redirect()->route('admin.dashboard.index');
 });
 
 // ========== HALAMAN AKUN NONAKTIF ==========
@@ -151,8 +163,8 @@ Route::middleware(['auth', 'cek.status'])->group(function () {
 // ========== ROUTE ADMIN & STAFF ===========================
 // ==========================================================
 
-// 0. RUTE DASHBOARD (Bisa diakses semua staf)
-Route::middleware(['auth', 'cek.status', 'role:admin,pengelola_surat,pengelola_aula,pengelola_absensi'])
+// 0. RUTE DASHBOARD (Bisa diakses semua role)
+Route::middleware(['auth', 'cek.status'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -182,6 +194,13 @@ Route::middleware(['auth', 'cek.status', 'role:admin'])
         Route::delete('/pengaturan/sesi-aktif/{id}', [SettingsController::class, 'destroyActiveSession'])->name('settings.sessions.destroy-active');
         Route::post('/pengaturan/sesi/ban', [SettingsController::class, 'banSession'])->name('settings.sessions.ban');
         Route::delete('/pengaturan/sesi-ban/{banned}', [SettingsController::class, 'unbanSession'])->name('settings.sessions.unban');
+
+        // ===== PENGATURAN GOOGLE DRIVE (OAUTH 2.0) =====
+        Route::get('/pengaturan/google-drive', [SettingsController::class, 'drive'])->name('settings.drive');
+        Route::post('/pengaturan/google-drive', [SettingsController::class, 'updateDrive'])->name('settings.drive.update');
+        Route::get('/pengaturan/google-drive/connect', [SettingsController::class, 'connectDrive'])->name('settings.drive.connect');
+        Route::get('/pengaturan/google-drive/callback', [SettingsController::class, 'driveCallback'])->name('settings.drive.callback');
+        Route::post('/pengaturan/google-drive/test', [SettingsController::class, 'testDrive'])->name('settings.drive.test');
 
         // ===== PAJAK KENDARAAN (ADMIN) =====
         Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan.index');

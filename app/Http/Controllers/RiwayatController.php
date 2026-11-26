@@ -15,6 +15,8 @@ class RiwayatController extends Controller
      */
     public function index()
     {
+        Booking::syncExpiredStatuses();
+
         $user = Auth::user();
         $isAdmin = $user && ($user->role === 'admin' || $user->is_admin === true);
 

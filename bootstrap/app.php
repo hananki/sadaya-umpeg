@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\CekStatusAktif;
+use App\Http\Middleware\EnforceMonthlySession;
 use App\Http\Middleware\RoleMiddleware; // <-- Pastikan ini ada
 use App\Http\Middleware\TrackLoginDevice;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'cek.status' => CekStatusAktif::class,
             'admin' => AdminMiddleware::class,
             'role' => RoleMiddleware::class, // <-- Pastikan ini ada
+        ]);
+
+        $middleware->web(append: [
+            EnforceMonthlySession::class,
         ]);
 
         $middleware->append(TrackLoginDevice::class);

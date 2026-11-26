@@ -127,7 +127,7 @@ return [
                    "• Senin–Kamis: 08.00 – 16.00 WIB\n".
                    "• Jumat: 08.00 – 14.30 WIB\n".
                    "• Sabtu–Minggu & hari libur: Tutup\n\n".
-                   'Sistem Pojok Bapelit bisa diakses 24/7, tapi approval admin cuma di jam kerja.',
+                   'Sistem SADAYA UMPEG bisa diakses 24/7, tapi approval admin cuma di jam kerja.',
     ],
 
     // ═══════════════════════════════════════════════════════════

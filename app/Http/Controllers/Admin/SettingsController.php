@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -315,5 +316,222 @@ class SettingsController extends Controller
         Cache::flush();
 
         return back()->with('success', 'Suara custom telah dihapus dan dikembalikan ke default.');
+    }
+
+    // =================================================================
+    // FITUR GOOGLE DRIVE (OAUTH 2.0 — KUOTA PRIBADI 15 GB & FOLDER DINAMIS)
+    // =================================================================
+
+    /**
+     * Helper internal untuk membangun URL OAuth Google dengan akses penuh Drive
+     */
+    private function buildGoogleAuthUrl(): string
+    {
+        $credentials = Setting::get('drive_credentials_json');
+        if (! $credentials) {
+            throw new \RuntimeException('File client_secret.json belum diupload.');
+        }
+
+        $json = json_decode($credentials, true);
+        $oauthConfig = is_array($json) ? ($json['web'] ?? $json['installed'] ?? null) : null;
+        $oauthClientId = $oauthConfig['client_id'] ?? null;
+
+        if (! $oauthClientId) {
+            throw new \RuntimeException('Client ID tidak ditemukan di dalam file JSON.');
+        }
+
+        $params = http_build_query([
+            'client_id'     => $oauthClientId,
+            'redirect_uri'  => route('admin.settings.drive.callback'),
+            'response_type' => 'code',
+            // Menggunakan scope drive penuh agar robot bisa upload ke folder buatan user mana pun
+            'scope'         => 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.email',
+            'access_type'   => 'offline',
+            'prompt'        => 'consent select_account',
+        ]);
+
+        return 'https://accounts.google.com/o/oauth2/v2/auth?' . $params;
+    }
+
+    /**
+     * Tampilkan Halaman Pengaturan Google Drive
+     */
+    public function drive()
+    {
+        $credentials = Setting::get('drive_credentials_json');
+        $refreshToken = Setting::get('drive_refresh_token');
+        $connectedEmail = Setting::get('drive_connected_email');
+
+        $authUrl = null;
+        if ($credentials) {
+            try {
+                $authUrl = $this->buildGoogleAuthUrl();
+            } catch (\Throwable $e) {
+                $authUrl = null;
+            }
+        }
+
+        $templates = ChatbotTemplate::latest()->get();
+
+        return view('admin.settings.index', [
+            'templates'      => $templates,
+            'driveActive'    => (bool) Setting::get('drive_active', false),
+            'folderLink'     => Setting::get('drive_folder_link', ''),
+            'folderId'       => Setting::get('drive_folder_id', ''),
+            'serviceEmail'   => $connectedEmail,
+            'connectedEmail' => $connectedEmail,
+            'hasCreds'       => (bool) $credentials,
+            'isConnected'    => ! empty($refreshToken),
+            'authUrl'        => $authUrl,
+        ]);
+    }
+
+    /**
+     * Simpan Pengaturan Google Drive (Upload OAuth client_secret.json & Ganti Link Folder Tujuan)
+     */
+    public function updateDrive(Request $request)
+    {
+        $request->validate([
+            'credentials'  => 'nullable|file|mimes:json|max:1024',
+            'folder_link'  => 'nullable|string|max:500',
+            'drive_active' => 'nullable|boolean',
+        ]);
+
+        if ($request->hasFile('credentials')) {
+            $raw = file_get_contents($request->file('credentials')->getRealPath());
+            $json = json_decode($raw, true);
+            $oauthConfig = is_array($json) ? ($json['web'] ?? $json['installed'] ?? null) : null;
+
+            if (! is_array($oauthConfig) || empty($oauthConfig['client_id']) || empty($oauthConfig['client_secret'])) {
+                return back()->withErrors([
+                    'credentials' => 'File JSON tidak valid. Pastikan Anda mengupload file OAuth 2.0 Client ID (client_secret.json), bukan Service Account.',
+                ]);
+            }
+
+            Setting::set('drive_credentials_json', $raw);
+            // Reset token lama jika file client_secret diganti baru
+            Setting::set('drive_refresh_token', '');
+            Setting::set('drive_connected_email', '');
+        }
+
+        $folderInput = trim((string) $request->input('folder_link', ''));
+        if ($folderInput !== '') {
+            try {
+                $folderId = \App\Services\GoogleDriveService::extractFolderId($folderInput);
+                Setting::set('drive_folder_link', $folderInput);
+                Setting::set('drive_folder_id', $folderId);
+            } catch (\Throwable $e) {
+                return back()->withErrors(['folder_link' => 'Link atau ID folder Drive tidak valid. Pastikan formatnya benar.']);
+            }
+        } else {
+            Setting::set('drive_folder_link', '');
+            Setting::set('drive_folder_id', '');
+        }
+
+        Setting::set('drive_active', $request->boolean('drive_active') ? '1' : '0');
+        Cache::flush();
+
+        $isConnected = ! empty(Setting::get('drive_refresh_token'));
+        $msg = $isConnected
+            ? 'Pengaturan & folder tujuan Google Drive berhasil diperbarui.'
+            : 'Pengaturan disimpan. Silakan klik tombol Hubungkan Akun Google untuk menyelesaikan koneksi.';
+
+        return back()->with('success', $msg);
+    }
+
+    /**
+     * Redirect ke Halaman Login Google (OAuth 2.0) untuk Memilih / Ganti Email
+     */
+    public function connectDrive()
+    {
+        try {
+            return redirect()->away($this->buildGoogleAuthUrl());
+        } catch (\Throwable $e) {
+            return redirect()->route('admin.settings.drive')
+                ->withErrors(['oauth' => 'Gagal memulai koneksi Google: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Callback OAuth 2.0 dari Google untuk menyimpan Refresh Token & Email Gmail aktif
+     */
+    public function driveCallback(Request $request)
+    {
+        if ($request->filled('error')) {
+            return redirect()->route('admin.settings.drive')
+                ->withErrors(['oauth' => 'Otorisasi Google dibatalkan: ' . $request->input('error')]);
+        }
+
+        $code = $request->input('code');
+        if (! $code) {
+            return redirect()->route('admin.settings.drive')
+                ->withErrors(['oauth' => 'Kode otorisasi dari Google tidak ditemukan.']);
+        }
+
+        $credentials = Setting::get('drive_credentials_json');
+        $json = json_decode($credentials, true);
+        $oauthConfig = is_array($json) ? ($json['web'] ?? $json['installed'] ?? null) : null;
+
+        if (! $oauthConfig) {
+            return redirect()->route('admin.settings.drive')
+                ->withErrors(['oauth' => 'File client_secret.json belum diupload.']);
+        }
+
+        try {
+            $tokenResponse = Http::asForm()->post('https://oauth2.googleapis.com/token', [
+                'code'          => $code,
+                'client_id'     => $oauthConfig['client_id'],
+                'client_secret' => $oauthConfig['client_secret'],
+                'redirect_uri'  => route('admin.settings.drive.callback'),
+                'grant_type'    => 'authorization_code',
+            ]);
+
+            if (! $tokenResponse->successful()) {
+                return redirect()->route('admin.settings.drive')
+                    ->withErrors(['oauth' => 'Gagal menukar token Google: ' . $tokenResponse->body()]);
+            }
+
+            $tokenData = $tokenResponse->json();
+            $refreshToken = $tokenData['refresh_token'] ?? null;
+            $accessToken = $tokenData['access_token'] ?? null;
+
+            if (! $refreshToken) {
+                return redirect()->route('admin.settings.drive')
+                    ->withErrors(['oauth' => 'Refresh token tidak diterima dari Google. Coba hubungkan ulang akun Anda.']);
+            }
+
+            // Ambil alamat email Gmail yang baru saja login
+            $email = 'Akun Google Terhubung';
+            if ($accessToken) {
+                $userInfo = Http::withToken($accessToken)->get('https://www.googleapis.com/oauth2/v2/userinfo');
+                if ($userInfo->successful() && ! empty($userInfo->json('email'))) {
+                    $email = $userInfo->json('email');
+                }
+            }
+
+            Setting::set('drive_refresh_token', $refreshToken);
+            Setting::set('drive_connected_email', $email);
+            Cache::flush();
+
+            return redirect()->route('admin.settings.drive')
+                ->with('success', 'Berhasil terhubung ke akun Google: ' . $email);
+        } catch (\Throwable $e) {
+            return redirect()->route('admin.settings.drive')
+                ->withErrors(['oauth' => 'Terjadi kesalahan saat menghubungkan Google Drive: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Tes Koneksi ke Google Drive
+     */
+    public function testDrive()
+    {
+        try {
+            $service = new \App\Services\GoogleDriveService();
+            $result = $service->testConnection();
+            return back()->with('success', 'Terhubung! File tes berhasil dibuat di Drive. Link: ' . $result['link']);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['test' => 'Gagal terhubung: ' . $e->getMessage()]);
+        }
     }
 }

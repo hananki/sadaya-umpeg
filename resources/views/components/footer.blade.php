@@ -16,10 +16,10 @@
             <div class="lg:col-span-1">
                 <div class="mb-3 flex items-center gap-3">
                     <img src="{{ asset('image/logo.png') }}"
-                         alt="Logo Pojok Bapelit"
+                         alt="Logo SADAYA UMPEG"
                          class="h-12 w-12 rounded-xl object-cover shadow-sm ring-2 ring-white/30">
                     <h3 class="text-xl font-bold text-white">
-                        Pojok Bapelit
+                        SADAYA UMPEG
                     </h3>
                 </div>
               
@@ -160,7 +160,7 @@
                 &copy; {{ date('Y') }} Bappeda. All rights reserved.
             </p>
             <p class="text-xs text-white/70">
-                Pojok Bapelit v1.0.0
+                Sadaya Umpeg v1.0.0
             </p>
         </div>
 

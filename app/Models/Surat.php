@@ -20,6 +20,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $jenis_surat
  * @property string|null $asal_surat
  * @property string|null $file_surat
+ * @property string|null $file_drive_id
+ * @property string|null $file_drive_link
+ * @property string $drive_status
+ * @property string|null $drive_error
+ * @property int $versi_terakhir
  * @property string|null $file_surat_original_name
  * @property-read string|null $file_url
  * @property-read string|null $file_extension
@@ -50,6 +55,13 @@ class Surat extends Model
         'asal_surat',
         'file_surat',
         'file_surat_original_name',
+        
+        // TAMBAHAN UNTUK GOOGLE DRIVE
+        'file_drive_id',
+        'file_drive_link',
+        'drive_status',
+        'drive_error',
+        'versi_terakhir',
     ];
 
     protected $casts = [
@@ -81,6 +93,14 @@ class Surat extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * TAMBAHAN: Relasi ke riwayat versi file (revisi)
+     */
+    public function fileVersions()
+    {
+        return $this->hasMany(SuratFileVersion::class)->orderBy('versi', 'desc');
     }
 
     // =========================================================

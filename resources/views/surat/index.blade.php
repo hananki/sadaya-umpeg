@@ -3,6 +3,10 @@
     $user = Auth::user();
     $isAdmin = $user?->isAdmin() ?? false;
     $layout = $isAdmin ? 'layouts.admin' : 'layouts.user';
+
+    $oldJenisSurat = old('jenis_surat', '');
+    $presetJenisList = ['Surat Masuk', 'Surat Keluar'];
+    $isCustomOldJenis = $oldJenisSurat !== '' && ! in_array($oldJenisSurat, $presetJenisList, true);
 @endphp
 
 @extends($layout)
@@ -61,12 +65,23 @@
 
             <!-- Baris 2: Jenis & Sifat (Sejajar) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                <!-- Jenis Surat -->
+                <!-- Jenis Surat (Dropdown + Manual Lainnya) -->
                 <div>
                     <label class="block text-sm font-bold text-slate-700 mb-2">Jenis Surat</label>
-                    <input type="text" name="jenis_surat" id="input-jenis-surat" value="{{ old('jenis_surat') }}" 
-                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 focus:outline-none transition-all text-sm" 
-                        placeholder="Masukkan jenis surat">
+                    <select id="select-jenis-surat" onchange="handleJenisSuratChange()"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 focus:outline-none transition-all text-sm">
+                        <option value="" {{ $oldJenisSurat === '' ? 'selected' : '' }}>-- Pilih Jenis Surat --</option>
+                        <option value="Surat Masuk" {{ $oldJenisSurat === 'Surat Masuk' ? 'selected' : '' }}>Surat Masuk</option>
+                        <option value="Surat Keluar" {{ $oldJenisSurat === 'Surat Keluar' ? 'selected' : '' }}>Surat Keluar</option>
+                        <option value="__lainnya__" {{ $isCustomOldJenis ? 'selected' : '' }}>Lainnya (Isi Manual)</option>
+                    </select>
+
+                    <!-- Input teks yang dikirim ke server & muncul jika pilih Lainnya -->
+                    <div id="wrapper-jenis-manual" class="{{ $isCustomOldJenis ? 'mt-2.5' : 'hidden mt-2.5' }}">
+                        <input type="text" name="jenis_surat" id="input-jenis-surat" value="{{ $oldJenisSurat }}"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 focus:outline-none transition-all text-sm"
+                            placeholder="Ketik jenis surat secara manual (misal: Nota Dinas, SK, Undangan)">
+                    </div>
                     @error('jenis_surat') <p class="text-xs text-red-500 mt-1.5 font-medium">{{ $message }}</p> @enderror
                 </div>
 
@@ -469,11 +484,82 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-    // ==========================================
-    // LOGIKA ASLI (TIDAK DIUBAH)
-    // ==========================================
+    document.addEventListener('DOMContentLoaded', function () {
+        @if(session('success'))
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: @json(session('success')),
+                confirmButtonColor: '#0d9488',
+                confirmButtonText: 'OK'
+            });
+        @elseif(session('error'))
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal!',
+                text: @json(session('error')),
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'OK'
+            });
+        @elseif($errors->any())
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal!',
+                text: @json($errors->first()),
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'OK'
+            });
+        @endif
+    });
+
     let currentAction = "{{ route('surat.store') }}";
     let currentNomorTersedia = "{{ $nomorTersedia }}";
+
+    function syncJenisSuratField(value = '') {
+        const select = document.getElementById('select-jenis-surat');
+        const wrapper = document.getElementById('wrapper-jenis-manual');
+        const input = document.getElementById('input-jenis-surat');
+        if (!select || !wrapper || !input) return;
+
+        const cleanValue = (value || '').trim();
+        const lower = cleanValue.toLowerCase();
+
+        if (cleanValue === '') {
+            select.value = '';
+            input.value = '';
+            wrapper.classList.add('hidden');
+        } else if (lower === 'surat masuk') {
+            select.value = 'Surat Masuk';
+            input.value = 'Surat Masuk';
+            wrapper.classList.add('hidden');
+        } else if (lower === 'surat keluar') {
+            select.value = 'Surat Keluar';
+            input.value = 'Surat Keluar';
+            wrapper.classList.add('hidden');
+        } else {
+            select.value = '__lainnya__';
+            input.value = cleanValue;
+            wrapper.classList.remove('hidden');
+        }
+    }
+
+    function handleJenisSuratChange() {
+        const select = document.getElementById('select-jenis-surat');
+        const wrapper = document.getElementById('wrapper-jenis-manual');
+        const input = document.getElementById('input-jenis-surat');
+        if (!select || !wrapper || !input) return;
+
+        if (select.value === '__lainnya__') {
+            wrapper.classList.remove('hidden');
+            if (input.value === 'Surat Masuk' || input.value === 'Surat Keluar') {
+                input.value = '';
+            }
+            input.focus();
+        } else {
+            wrapper.classList.add('hidden');
+            input.value = select.value;
+        }
+    }
 
     async function fetchLatestNomor(showAlertOnChange = false) {
         const isEditMode = document.getElementById('input-id-surat').value !== "";
@@ -537,7 +623,6 @@
 
     async function confirmSubmit() {
         const form = document.getElementById('formSurat');
-        // Validasi isi surat dan file dihapus agar user bisa langsung menyimpan tanpa mengisi apapun
         
         const isEditMode = document.getElementById('input-id-surat').value !== "";
 
@@ -571,7 +656,7 @@
 
     function editSurat(surat) {
         document.getElementById('formSurat').scrollIntoView({ behavior: 'smooth' });
-        document.getElementById('input-jenis-surat').value = surat.jenis_surat || '';
+        syncJenisSuratField(surat.jenis_surat || '');
         document.getElementById('input-sifat-surat').value = surat.sifat_surat || '';
         document.getElementById('input-nomor-surat').value = surat.no_surat;
         document.getElementById('input-tanggal').value = surat.tanggal ? surat.tanggal.split('T')[0] : '';
@@ -595,6 +680,7 @@
 
     function resetFormMode() {
         document.getElementById('formSurat').reset();
+        syncJenisSuratField('');
         document.getElementById('input-id-surat').value = "";
         document.getElementById('form-method').value = "POST";
         document.getElementById('input-nomor-surat').value = currentNomorTersedia;

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Login - Pojok Bapelit</title>
+    <title>Login - SADAYA UMPEG</title>
     
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
@@ -495,7 +495,7 @@
             <!-- Right Side: Form -->
             <div class="login-form-section">
                 <div class="form-header">
-                    <h1 class="form-title">Pojok Bapelit</h1>
+                    <h1 class="form-title">SADAYA UMPEG</h1>
                     <p class="form-subtitle">Silakan masuk untuk mengakses layanan</p>
                 </div>
 

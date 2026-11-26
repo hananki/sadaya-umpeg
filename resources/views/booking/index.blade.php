@@ -210,6 +210,14 @@
         color: #ffffff;
         cursor: not-allowed;
     }
+    .mini-calendar-cell.booked-partial {
+        background: #f59e0b;
+        color: #ffffff;
+        cursor: pointer;
+    }
+    .mini-calendar-cell.booked-partial:hover {
+        background: #d97706;
+    }
     .mini-calendar-cell.available {
         background: #f3f4f6;
         color: #374151;
@@ -608,7 +616,11 @@
                                         @php
                                             $dateString = sprintf('%04d-%02d-%02d', $tahunIni, $bulanIni, $day);
                                             $isToday    = $dateString === $today;
-                                            $isBooked   = in_array($dateString, $tanggalTerpakai);
+                                            $dateStatuses = $aula->date_statuses ?? [];
+                                            $dateStatus = $dateStatuses[$dateString] ?? null;
+                                            $isFullBooked = $dateStatus === 'full';
+                                            $isPartialBooked = $dateStatus === 'partial';
+                                            $isBooked   = $isFullBooked || $isPartialBooked;
                                             $isPast     = $dateString < $today;
 
                                             $bookingsHariIni = $bookingMap[$dateString] ?? [];
@@ -618,7 +630,8 @@
                                         @endphp
                                         <div class="mini-calendar-cell
                                             {{ $isPast ? 'past' : '' }}
-                                            {{ $isBooked ? 'booked' : '' }}
+                                            {{ !$isPast && $isFullBooked ? 'booked' : '' }}
+                                            {{ !$isPast && $isPartialBooked ? 'booked-partial' : '' }}
                                             {{ !$isPast && !$isBooked ? 'available' : '' }}
                                             {{ $isToday ? 'today' : '' }}"
                                             @if(!$isPast)

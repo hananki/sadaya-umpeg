@@ -18,6 +18,7 @@ class ActionIntent
         
         // Absensi / Presensi
         'absensi', 'absen', 'absn', 'presensi', 'presen', 'presns', 'kehadiran', 'hadir',
+        'sesi', 'sesii', 'ssei',
         
         // Surat
         'surat', 'srt', 'surta', 'ajukan', 'ajukn', 'mohon', 'mhn', 'ambil', 'ambl',
@@ -27,14 +28,15 @@ class ActionIntent
         
         // Umum / Perintah
         // CATATAN: 'baru' dan 'lagi' SENGAJA DIHAPUS agar tidak memicu aksi saat user cuma bertanya "ada sesi baru?"
-        'buat', 'buatkan', 'bikin', 'bikinin', 'tambah', 'tmbh',
+        'buat', 'buatkan', 'bikin', 'bikinin', 'tambah', 'tmbh', 
+        'btin', 'buatn', 'buatin', 'bkin', 'bkinin', 'bikinin',
         'tolong', 'tlng', 'bantu', 'bntu', 'minta', 'mnta', 'lanjut', 'lnjut'
     ];
 
     // 2. KATA SINGKATAN / KONFIRMASI (Harus kata utuh, agar "ok" tidak cocok dgn "oktober", "ya" tdk cocok dgn "yang")
     private const ACTION_EXACT_KEYWORDS = [
         // Konfirmasi
-        'ya', 'iya', 'yup', 'ok', 'oke', 'okey', 'sip', 'siap', 'setuju', 'stuju', 
+        'ya', 'iya', 'yup', 'ok', 'oke', 'okey', 'sip', 'siap', 'setuju', 'stuju', 'gas', 'lanjut',
         // Singkatan umum
         'pj', 'tgl', 'jam', 'wkt', 'org', 'kpn'
     ];
@@ -67,7 +69,8 @@ class ActionIntent
     public function isActionContinuation(string $sessionId): bool
     {
         try {
-            $history = ChatHistory::recentForSession($sessionId, 4);
+            // Naikin limit history ke 8 biar AI lebih paham konteks
+            $history = ChatHistory::recentForSession($sessionId, 8);
         } catch (\Throwable $e) {
             return false;
         }
@@ -78,6 +81,7 @@ class ActionIntent
             }
 
             // Regex pengecekan pertanyaan AI (termasuk typo/singkatan)
+            // Ditambahkan deteksi "Draft Rencana Pembuatan Sesi Absensi" & "Konfirmasi booking"
             return preg_match(
                 '/penanggung jawab|pj|nama|keperluan|acara|kegiatan|agenda|jumlah peserta|peserta|berapa orang|kapasitas|' .
                 'melanjutkan booking|lanjut(kan)? (ke )?booking|konfirmasi|setuju|' .
@@ -86,6 +90,7 @@ class ActionIntent
                 'tanggal berapa|tanggal|tgl|jam|waktu|wkt|' .
                 'sesi (pagi|siang|seharian)|pagi|siang|seharian|' .
                 'aula mana|id aula|pilih aula|pilih bidang|pilih jabatan|' .
+                'draft rencana pembuatan|apakah data ini sudah benar|apakah sudah benar|' .
                 'lanjut(kan)\?|yakin|apakah anda/i',
                 (string) ($item['content'] ?? '')
             ) === 1;

@@ -264,7 +264,7 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="text-xs font-bold tracking-widest text-white/80 uppercase mb-0.5">POJOK BAPELIT</p>
+                    <p class="text-xs font-bold tracking-widest text-white/80 uppercase mb-0.5">SADAYA UMPEG</p>
                     <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight drop-shadow-sm">Presensi Saya</h1>
                     <p class="text-sm text-white/90 mt-0.5">Riwayat dan statistik kehadiran Anda</p>
                 </div>

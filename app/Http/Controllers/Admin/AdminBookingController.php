@@ -26,6 +26,8 @@ class AdminBookingController extends Controller
      */
     public function index()
     {
+        Booking::syncExpiredStatuses();
+
         // ✅ KODE ASLI: Aman dari error kolom
         $bookings = Booking::with(['user', 'aula'])
             ->orderBy('created_at', 'desc')

@@ -6,8 +6,11 @@ use App\Events\SuratSubmitted;
 use App\Exceptions\NomorSuratConflictException;
 use App\Http\Requests\StoreSuratRequest;
 use App\Http\Requests\UpdateSuratRequest;
+use App\Jobs\UploadSuratToDrive;
 use App\Models\PengaturanSurat;
+use App\Models\Setting;
 use App\Models\Surat;
+use App\Models\SuratFileVersion;
 use App\Services\FileStorageService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -17,6 +20,17 @@ use Illuminate\Support\Facades\Storage;
 
 class SuratController extends Controller
 {
+    /**
+     * Helper internal untuk memastikan Google Drive aktif DAN sudah terhubung OAuth
+     */
+    private function isGoogleDriveReady(): bool
+    {
+        return (bool) Setting::get('drive_active', false)
+            && ! empty(Setting::get('drive_credentials_json'))
+            && ! empty(Setting::get('drive_refresh_token'))
+            && ! empty(Setting::get('drive_folder_id'));
+    }
+
     /**
      * Halaman utama: Form ambil surat + daftar surat dengan filter
      */
@@ -45,7 +59,7 @@ class SuratController extends Controller
                 $q->where('no_surat', 'like', "%{$search}%")
                     ->orWhere('isi_surat', 'like', "%{$search}%")
                     ->orWhere('jenis_surat', 'like', "%{$search}%")
-                  // Cari juga berdasarkan nama user jika filter 'all'
+                    // Cari juga berdasarkan nama user jika filter 'all'
                     ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"));
             });
         }
@@ -66,9 +80,10 @@ class SuratController extends Controller
     {
         $uploadedFilePath = null;
         $nomorSurat = null;
+        $driveReady = $this->isGoogleDriveReady();
 
         try {
-            $surat = DB::transaction(function () use ($request, &$uploadedFilePath, &$nomorSurat) {
+            $surat = DB::transaction(function () use ($request, &$uploadedFilePath, &$nomorSurat, $driveReady) {
                 // Lock baris pengaturan_surats secara eksklusif (FOR UPDATE)
                 // Memastikan antrean request concurrent sehingga tidak ada 2 user mengambil nomor yang sama
                 $pengaturan = PengaturanSurat::where('id', 1)->lockForUpdate()->first();
@@ -105,6 +120,8 @@ class SuratController extends Controller
                     $uploadedFilePath = $fileData['path'];
                 }
 
+                $driveStatus = ($fileData && $driveReady) ? 'antri' : 'nonaktif';
+
                 $surat = Surat::create([
                     'user_id' => Auth::id(),
                     'no_surat' => $nomorSekarang,
@@ -117,7 +134,23 @@ class SuratController extends Controller
                     'keterangan' => $request->input('keterangan'),
                     'file_surat' => $fileData ? $fileData['path'] : null,
                     'file_surat_original_name' => $fileData ? $fileData['original_name'] : null,
+
+                    // STATUS GOOGLE DRIVE
+                    'drive_status' => $driveStatus,
+                    'versi_terakhir' => 1,
                 ]);
+
+                // Tambahkan ke Riwayat Versi 1
+                if ($fileData) {
+                    SuratFileVersion::create([
+                        'surat_id' => $surat->id,
+                        'versi' => 1,
+                        'file_surat' => $fileData['path'],
+                        'uploaded_by' => Auth::id(),
+                        'catatan_revisi' => 'Upload awal',
+                        'drive_status' => $driveStatus,
+                    ]);
+                }
 
                 // Increment counter HANYA setelah record surat berhasil dibuat
                 $pengaturan->incrementCounter(1);
@@ -126,6 +159,11 @@ class SuratController extends Controller
 
                 return $surat;
             });
+
+            // Panggil Job Queue untuk Backup ke Google Drive (Hanya jika Drive Siap & File Ada)
+            if ($surat->file_surat && $driveReady) {
+                UploadSuratToDrive::dispatch($surat->id, 1);
+            }
 
             broadcast(new SuratSubmitted($surat));
 
@@ -168,11 +206,12 @@ class SuratController extends Controller
     }
 
     /**
-     * Update data surat (Edit)
+     * Update data surat (Edit / Ganti File TTD)
      */
     public function update(UpdateSuratRequest $request, int $id)
     {
         $surat = Surat::where('user_id', Auth::id())->findOrFail($id);
+        $driveReady = $this->isGoogleDriveReady();
 
         try {
             $data = $request->only([
@@ -180,19 +219,63 @@ class SuratController extends Controller
                 'alamat_tujuan', 'isi_surat', 'keterangan',
             ]);
 
+            $shouldDispatchDrive = false;
+            $versiBaru = $surat->versi_terakhir;
+
             // Handle Upload File Baru (jika ada)
             if ($request->hasFile('file_surat')) {
-                // Hapus file lama dari storage
-                if ($surat->file_surat && Storage::disk('public')->exists($surat->file_surat)) {
-                    Storage::disk('public')->delete($surat->file_surat);
+
+                // 1. Arsipkan file lama ke Riwayat Versi (JANGAN DIHAPUS)
+                if ($surat->file_surat) {
+                    SuratFileVersion::create([
+                        'surat_id' => $surat->id,
+                        'versi' => $surat->versi_terakhir,
+                        'file_surat' => $surat->file_surat,
+                        'file_drive_id' => $surat->file_drive_id,
+                        'file_drive_link' => $surat->file_drive_link,
+                        'drive_status' => $surat->drive_status,
+                        'uploaded_by' => Auth::id(),
+                        'catatan_revisi' => 'File sebelum revisi/TTD',
+                    ]);
                 }
 
+                // 2. Upload file baru
                 $fileData = FileStorageService::storeDocument($request->file('file_surat'), 'uploads/surat');
+
+                // 3. Siapkan data update
                 $data['file_surat'] = $fileData['path'];
                 $data['file_surat_original_name'] = $fileData['original_name'];
+
+                $versiBaru = $surat->versi_terakhir + 1;
+                $data['versi_terakhir'] = $versiBaru;
+
+                $driveStatus = $driveReady ? 'antri' : 'nonaktif';
+
+                // Reset status Drive untuk file baru
+                $data['file_drive_id'] = null;
+                $data['file_drive_link'] = null;
+                $data['drive_status'] = $driveStatus;
+                $data['drive_error'] = null;
+
+                // 4. Catat file baru ke Riwayat Versi
+                SuratFileVersion::create([
+                    'surat_id' => $surat->id,
+                    'versi' => $versiBaru,
+                    'file_surat' => $fileData['path'],
+                    'uploaded_by' => Auth::id(),
+                    'catatan_revisi' => 'Revisi / TTD',
+                    'drive_status' => $driveStatus,
+                ]);
+
+                $shouldDispatchDrive = $driveReady;
             }
 
             $surat->update($data);
+
+            // 5. Panggil Job Queue ke Drive SETELAH record surat selesai di-update
+            if ($shouldDispatchDrive) {
+                UploadSuratToDrive::dispatch($surat->id, $versiBaru);
+            }
 
             return redirect()->route('surat.index')
                 ->with('success', 'Data surat berhasil diperbarui!');

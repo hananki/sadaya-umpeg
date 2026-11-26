@@ -25,14 +25,39 @@
 
             <div class="space-y-6">
                 <!-- Nama Sesi -->
-                <div>
+                @php
+                    $presetSesi = ['Ice Breaking', 'Upacara', 'Rapat'];
+                    $oldNamaSesi = old('nama_sesi', '');
+                    $isOldLainnya = $oldNamaSesi !== '' && ! in_array($oldNamaSesi, $presetSesi, true);
+                @endphp
+                <div x-data="{
+                        sesiPilihan: @js($isOldLainnya ? '__lainnya__' : $oldNamaSesi),
+                        sesiManual: @js($isOldLainnya ? $oldNamaSesi : '')
+                     }">
                     <label class="block text-base font-semibold text-gray-800 mb-2">
                         Nama Sesi <span class="text-red-500">*</span>
                     </label>
-                    <input type="text" name="nama_sesi" value="{{ old('nama_sesi') }}" 
-                           placeholder="Contoh: Rapat Koordinasi, Pelatihan Digital, dll"
-                           class="w-full px-4 py-3.5 border border-gray-300 rounded-lg text-base focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:outline-none"
-                           required autofocus>
+                    <select x-model="sesiPilihan"
+                            required
+                            autofocus
+                            class="w-full px-4 py-3.5 border border-gray-300 rounded-lg text-base focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:outline-none">
+                        <option value="">-- Pilih Nama Sesi --</option>
+                        <option value="Ice Breaking">Ice Breaking</option>
+                        <option value="Upacara">Upacara</option>
+                        <option value="Rapat">Rapat</option>
+                        <option value="__lainnya__">Lainnya (Isi Manual)</option>
+                    </select>
+
+                    <div x-show="sesiPilihan === '__lainnya__'" x-cloak class="mt-3">
+                        <input type="text"
+                               x-model="sesiManual"
+                               :required="sesiPilihan === '__lainnya__'"
+                               placeholder="Masukkan nama sesi secara manual..."
+                               class="w-full px-4 py-3.5 border border-gray-300 rounded-lg text-base focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:outline-none">
+                    </div>
+
+                    <input type="hidden" name="nama_sesi" :value="sesiPilihan === '__lainnya__' ? sesiManual : sesiPilihan">
+
                     @error('nama_sesi') 
                         <p class="text-sm text-red-500 mt-1.5">{{ $message }}</p> 
                     @enderror

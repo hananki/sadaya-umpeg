@@ -20,33 +20,36 @@
 <!-- WRAPPER: Mengatur Sembunyi/Munculnya Navbar -->
 <div x-data="{ 
         showNavbar: true, 
-        lastScrollY: 0 
+        lastScrollY: 0,
+        mobileMenuOpen: false
     }" 
      x-init="
         lastScrollY = window.pageYOffset;
         window.addEventListener('scroll', () => {
             const currentScrollY = window.pageYOffset;
             
-            // Jika di paling atas, selalu munculkan
             if (currentScrollY <= 10) {
                 showNavbar = true;
             } 
-            // Jika scroll ke bawah dan melewati 60px, sembunyikan
             else if (currentScrollY > lastScrollY && currentScrollY > 60) {
                 showNavbar = false;
             } 
-            // Jika scroll ke atas, munculkan
             else if (currentScrollY < lastScrollY) {
                 showNavbar = true;
             }
             lastScrollY = currentScrollY;
         }, { passive: true });
      "
+     x-effect="
+        document.documentElement.style.overflow = mobileMenuOpen ? 'hidden' : '';
+        document.body.style.overflow = mobileMenuOpen ? 'hidden' : '';
+        if (mobileMenuOpen) showNavbar = true;
+     "
      :class="showNavbar ? 'translate-y-0' : '-translate-y-full'"
      class="sticky top-0 z-50 transition-transform duration-300 ease-in-out bg-white dark:bg-slate-900 shadow-md">
 
     <!-- NAVBAR UTAMA -->
-    <nav class="bg-gradient-to-r from-green-500 via-teal-600 to-blue-600 dark:from-gray-950 dark:via-slate-900 dark:to-gray-950 dark:border-b dark:border-slate-800">
+    <nav class="bg-gradient-to-r from-green-500 via-teal-600 to-blue-600 dark:from-gray-950 dark:via-slate-900 dark:to-gray-950 dark:border-b dark:border-slate-800 relative z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
 
@@ -54,14 +57,17 @@
                 <div class="flex items-center">
                     <a href="{{ route('booking.index') }}" class="inline-flex items-center gap-3">
                         <img src="{{ asset('image/logo.png') }}"
-                             alt="Logo Pojok Bapelit"
+                             alt="Logo SADAYA UMPEG"
                              class="h-12 w-12 rounded-xl object-cover shadow-sm ring-2 ring-white/30">
-                        <span class="text-xl font-bold text-white">Pojok Bapelit</span>
+                        <span class="text-xl font-bold text-white">SADAYA UMPEG</span>
                     </a>
                 </div>
 
                 <!-- TENGAH: Menu Utama (HANYA DESKTOP) -->
                 <div class="hidden md:flex md:items-center md:space-x-8">
+                    <a href="{{ route('admin.dashboard.index') }}" class="text-white/90 hover:text-white font-medium transition-colors {{ request()->routeIs('admin.dashboard.*') ? 'text-white border-b-2 border-white pb-1' : '' }}">
+                        Dashboard
+                    </a>
                     <a href="{{ route('booking.index') }}" class="text-white/90 hover:text-white font-medium transition-colors {{ request()->routeIs('booking.*') ? 'text-white border-b-2 border-white pb-1' : '' }}">
                         Booking Aula
                     </a>
@@ -79,29 +85,56 @@
                     </a>
                 </div>
 
-                <!-- KANAN: Theme Toggle + Notif + Dropdown Profil -->
-                <div class="flex items-center gap-2">
+                <!-- KANAN: Theme Toggle + Notif + Dropdown Profil + Hamburger Mobile -->
+                <div class="flex items-center gap-2 sm:gap-2.5">
                     @auth
 
                     {{-- Theme Toggle (Light/Dark) --}}
-                    <button @click="toggleTheme()" 
+                    <button type="button"
+                            @click="toggleTheme()" 
                             x-data="{ isDark: document.documentElement.classList.contains('dark') }"
                             @theme-changed.window="isDark = $event.detail.isDark"
                             @storage.window="isDark = document.documentElement.classList.contains('dark')"
-                            class="inline-flex items-center justify-center p-2 rounded-full text-white/80 hover:text-white hover:bg-black/10 focus:outline-none transition-colors"
-                            title="Ganti Tema">
-                        <svg x-show="!isDark" x-cloak class="w-5 h-5 text-amber-300" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
-                        </svg>
-                        <svg x-show="isDark" x-cloak class="w-5 h-5 text-blue-200" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                        </svg>
+                            role="switch"
+                            :aria-checked="isDark"
+                            aria-label="Ganti Tema Gelap atau Terang"
+                            title="Ganti Tema (Gelap / Terang)"
+                            class="relative inline-flex items-center h-8 w-14 shrink-0 rounded-full p-1 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-white/50 ring-1 ring-white/25 backdrop-blur-sm"
+                            :class="isDark ? 'bg-slate-800/90' : 'bg-white/20 hover:bg-white/30'">
+                        <span class="sr-only">Ganti Tema</span>
+                        <!-- Track Icons -->
+                        <span class="flex w-full items-center justify-between px-1 pointer-events-none">
+                            <svg class="w-3.5 h-3.5 text-amber-300 transition-opacity duration-200" :class="isDark ? 'opacity-40' : 'opacity-0'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                            </svg>
+                            <svg class="w-3.5 h-3.5 text-blue-200 transition-opacity duration-200" :class="isDark ? 'opacity-0' : 'opacity-70'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                            </svg>
+                        </span>
+                        <!-- Sliding Knob -->
+                        <span class="absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-md transition-transform duration-300 ease-in-out"
+                              :class="isDark ? 'translate-x-6 bg-slate-950 ring-1 ring-slate-700' : 'translate-x-0 bg-white'">
+                            <svg x-show="!isDark" x-cloak class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                            </svg>
+                            <svg x-show="isDark" x-cloak class="w-3.5 h-3.5 text-indigo-300" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                            </svg>
+                        </span>
                     </button>
 
                     {{-- Bell Notifikasi (Admin & User) --}}
                     @include('components.notification-bell')
 
-                    <div class="relative" x-data="{ open: false }" @click.away="open = false">
+                    <!-- Hamburger Button (Hanya Mobile, paling kanan) -->
+                    <button type="button" @click="mobileMenuOpen = !mobileMenuOpen" aria-label="Buka menu navigasi" class="md:hidden inline-flex items-center justify-center p-2 rounded-md text-white hover:bg-black/10 focus:outline-none transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Profil Dropdown (Hanya Desktop) -->
+                    <div class="hidden md:block relative" x-data="{ open: false }" @click.away="open = false">
 
                         @if($isAdmin)
                             <button @click="open = !open"
@@ -119,7 +152,7 @@
                             </button>
                         @endif
 
-                        <!-- DROPDOWN -->
+                        <!-- DROPDOWN DESKTOP -->
                         <div x-show="open" x-cloak
                              x-transition:enter="transition ease-out duration-150"
                              x-transition:enter-start="opacity-0 scale-95"
@@ -245,6 +278,19 @@
                                 <!-- MENU USER -->
                                 <div class="px-4 pt-2 pb-1 text-xs font-semibold text-gray-400 tracking-wider">MENU USER</div>
 
+                                @if(! in_array($currentRole, ['admin', 'pengelola_surat', 'pengelola_aula', 'pengelola_absensi']))
+                                    <a href="{{ route('admin.dashboard.index') }}"
+                                       class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
+                                              {{ request()->routeIs('admin.dashboard.*')
+                                                  ? 'bg-teal-50 text-teal-600 border-teal-600 font-semibold'
+                                                  : 'text-gray-700 border-transparent hover:bg-gray-50 hover:text-teal-600 hover:border-teal-600' }}">
+                                        <svg class="w-4 h-4 transition-colors {{ request()->routeIs('admin.dashboard.*') ? 'text-teal-600' : 'text-gray-400 group-hover:text-teal-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-3m0 0l7-4 7 4M5 9v10a1 1 0 001 1h12a1 1 0 001-1V9m-9 16l4-4m0 0l4 4m-4-4V5"></path>
+                                        </svg>
+                                        Dashboard
+                                    </a>
+                                @endif
+
                                 <a href="{{ route('booking.index') }}"
                                    class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
                                           {{ request()->routeIs('booking.*')
@@ -352,15 +398,112 @@
         </div>
     </nav>
 
-    <!-- Mobile Menu -->
-    <div class="bg-gradient-to-r from-green-500 to-blue-600 dark:from-gray-950 dark:to-slate-900 dark:border-b dark:border-slate-800 px-4 py-2 md:hidden">
-        <a href="{{ route('kendaraan.index') }}" class="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('kendaraan.*', 'admin.kendaraan.*') ? 'bg-black/20 text-white' : 'text-white/90 hover:bg-black/10 hover:text-white' }}">
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 17h14m-1 0a2 2 0 11-4 0m-6 0a2 2 0 11-4 0m1-9h8l3 4H5l1-4z" />
-            </svg>
-            Pajak Kendaraan
-        </a>
-    </div>
+    <!-- ========================================== -->
+    <!-- MOBILE MENU: SIDEBAR KANAN (Kanan ke Kiri) -->
+    <!-- ========================================== -->
+    <template x-teleport="body">
+        <div class="md:hidden">
+            <!-- Backdrop (Layar Gelap Transparan, kunci scroll di sisi kiri) -->
+            <div x-show="mobileMenuOpen" 
+                 x-cloak
+                 x-transition:enter="transition-opacity ease-out duration-300"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition-opacity ease-in duration-200"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 @click="mobileMenuOpen = false"
+                 @touchmove.prevent
+                 @wheel.prevent
+                 class="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-[60] touch-none"></div>
+
+            <!-- Panel Sidebar Kanan (Animasi slide kanan -> kiri) -->
+            <div x-show="mobileMenuOpen"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-300 transform"
+                 x-transition:enter-start="translate-x-full"
+                 x-transition:enter-end="translate-x-0"
+                 x-transition:leave="transition ease-in duration-200 transform"
+                 x-transition:leave-start="translate-x-0"
+                 x-transition:leave-end="translate-x-full"
+                 class="fixed inset-y-0 right-0 w-80 max-w-[85%] bg-white dark:bg-slate-900 shadow-2xl z-[70] flex flex-col overscroll-contain">
+                 
+                <!-- Header Sidebar Mobile -->
+                <div class="flex items-center justify-between px-4 py-3 border-b dark:border-slate-800 shrink-0">
+                    <span class="font-bold text-gray-800 dark:text-white">Menu Navigasi</span>
+                    <button type="button" @click="mobileMenuOpen = false" aria-label="Tutup menu navigasi" class="p-2 rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Isi Menu (Scrollable) -->
+                <div class="flex-1 overflow-y-auto overscroll-contain px-2 py-3 space-y-1">
+            <!-- Profile Info Mobile -->
+            @auth
+            <div class="px-3 py-3 mb-2 border-b dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50 rounded-lg">
+                <div class="font-medium text-gray-900 dark:text-white">{{ Auth::user()->name }}</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">{{ Auth::user()->email }}</div>
+                @if($isAdmin)
+                    <span class="inline-block mt-2 px-2 py-0.5 text-xs font-semibold text-white bg-red-600 rounded-full">Admin</span>
+                @elseif($currentRole === 'pengelola_surat')
+                    <span class="inline-block mt-2 px-2 py-0.5 text-xs font-semibold text-white bg-amber-500 rounded-full">Pengelola Surat</span>
+                @elseif($currentRole === 'pengelola_aula')
+                    <span class="inline-block mt-2 px-2 py-0.5 text-xs font-semibold text-white bg-indigo-500 rounded-full">Pengelola Aula</span>
+                @elseif($currentRole === 'pengelola_absensi')
+                    <span class="inline-block mt-2 px-2 py-0.5 text-xs font-semibold text-white bg-pink-500 rounded-full">Pengelola Absensi</span>
+                @endif
+            </div>
+
+            <!-- MOBILE ADMIN / PENGELOLA MENU -->
+            @if(in_array($currentRole, ['admin', 'pengelola_surat', 'pengelola_aula', 'pengelola_absensi']))
+                <div class="px-3 pt-2 pb-1 text-xs font-semibold text-teal-600 tracking-wider">{{ $menuTitle }}</div>
+                
+                <a href="{{ route('admin.dashboard.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.dashboard.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Dashboard</a>
+                
+                @if(in_array($currentRole, ['admin', 'pengelola_surat']))
+                    <a href="{{ route('admin.kelolasurat.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.kelolasurat.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Surat</a>
+                @endif
+                
+                @if(in_array($currentRole, ['admin', 'pengelola_aula']))
+                    <a href="{{ route('admin.kelolabooking.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.kelolabooking.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Booking</a>
+                    <a href="{{ route('admin.aula.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.aula.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Aula</a>
+                @endif
+                
+                @if(in_array($currentRole, ['admin', 'pengelola_absensi']))
+                    <a href="{{ route('admin.absensi.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.absensi.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Absensi</a>
+                @endif
+                
+                @if($isAdmin)
+                    <a href="{{ route('admin.kelolaakun.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.kelolaakun.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Akun</a>
+                    <a href="{{ route('admin.settings.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.settings.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Pengaturan Sistem</a>
+                @endif
+                <div class="border-t dark:border-slate-700 my-2"></div>
+            @endif
+
+            <!-- MOBILE USER MENU -->
+            <div class="px-3 pt-2 pb-1 text-xs font-semibold text-gray-400 tracking-wider">MENU USER</div>
+            @if(! in_array($currentRole, ['admin', 'pengelola_surat', 'pengelola_aula', 'pengelola_absensi']))
+                <a href="{{ route('admin.dashboard.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.dashboard.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Dashboard</a>
+            @endif
+            <a href="{{ route('booking.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('booking.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Booking Aula</a>
+            <a href="{{ route('riwayat.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('riwayat.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Riwayat Booking</a>
+            <a href="{{ route('surat.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('surat.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Ambil Surat</a>
+            <a href="{{ route('kendaraan.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('kendaraan.*', 'admin.kendaraan.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Pajak Kendaraan</a>
+            <a href="{{ route('presensi.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('presensi.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Presensi Saya</a>
+            <a href="{{ route('absensi.scan-page') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('absensi.scan*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Scan Absensi</a>
+            <a href="{{ route('akun.edit') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('akun.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Akun Profil</a>
+            
+            <div class="border-t dark:border-slate-700 my-2"></div>
+            
+            <!-- Actions: Logout -->
+            <button type="button" onclick="confirmLogout()" class="block w-full text-left px-3 py-2 rounded-md text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20">Log Out</button>
+            @endauth
+                </div>
+            </div>
+        </div>
+    </template>
 
 </div><!-- /x-data wrapper -->
 
@@ -368,27 +511,38 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
-    function toggleTheme() {
+    window.toggleTheme = function() {
         document.documentElement.classList.add('theme-transition');
         const isDark = document.documentElement.classList.contains('dark');
         const newTheme = isDark ? 'light' : 'dark';
-        
+
         localStorage.setItem('theme', newTheme);
         document.documentElement.classList.toggle('dark', newTheme === 'dark');
-        
-        // Trigger Alpine re-render & custom event
-        window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: newTheme, isDark: newTheme === 'dark' } }));
+
+        window.dispatchEvent(new CustomEvent('theme-changed', {
+            detail: { theme: newTheme, isDark: newTheme === 'dark' }
+        }));
         window.dispatchEvent(new Event('storage'));
 
         setTimeout(() => {
             document.documentElement.classList.remove('theme-transition');
         }, 350);
-    }
+    };
 
-    function confirmLogout() {
+    window.confirmLogout = function() {
+        const submitLogout = () => {
+            const form = document.getElementById('logout-form');
+            if (form) form.submit();
+        };
+
+        if (typeof Swal === 'undefined') {
+            if (confirm('Yakin ingin log out?')) submitLogout();
+            return;
+        }
+
         Swal.fire({
             title: 'Yakin ingin log out?',
-            text: "Sesi Anda akan diakhiri.",
+            text: 'Sesi Anda akan diakhiri.',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#0d9488',
@@ -397,13 +551,8 @@
             cancelButtonText: 'Batal'
         }).then((result) => {
             if (result.isConfirmed) {
-                document.getElementById('logout-form').submit();
+                submitLogout();
             }
-        })
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const theme = localStorage.getItem('theme') || 'light';
-        document.documentElement.classList.toggle('dark', theme === 'dark');
-    });
+        });
+    };
 </script>

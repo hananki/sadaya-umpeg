@@ -9,7 +9,7 @@
         <script>
         window.authUserRole = "{{ auth()->user()->role ?? 'user' }}";
     </script>
-    <title>@yield('title', 'Admin - Pojok Bapelit')</title>
+    <title>@yield('title', 'Admin - SADAYA UMPEG')</title>
     <link rel="icon" type="image/png" href="{{ asset('image/logo.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('image/logo.png') }}">
 

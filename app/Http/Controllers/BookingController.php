@@ -17,34 +17,40 @@ class BookingController extends Controller
      */
     public function index()
     {
+        Booking::syncExpiredStatuses();
+
         $aulas = Aula::all();
 
         $bulanIni = now()->month;
         $tahunIni = now()->year;
 
         foreach ($aulas as $aula) {
-            // ============================================
-            // 1. TANGGAL TERPAKAI BULAN INI (mini calendar)
-            // ============================================
-            $aula->tanggal_terpakai = Booking::where('aula_id', $aula->id)
+            $activeBookingsBulanIni = Booking::where('aula_id', $aula->id)
                 ->whereMonth('tanggal_booking', $bulanIni)
                 ->whereYear('tanggal_booking', $tahunIni)
                 ->whereIn('status', ['pending', 'approved'])
-                ->pluck('tanggal_booking')
-                ->map(fn ($d) => Carbon::parse($d)->format('Y-m-d'))
-                ->unique()
-                ->values()
-                ->toArray();
+                ->get(['tanggal_booking', 'nama_penanggung_jawab', 'sesi_waktu', 'keperluan']);
+
+            // ============================================
+            // 1. TANGGAL TERPAKAI & STATUS PENUH/SEBAGIAN (mini calendar)
+            // ============================================
+            $groupedByDate = $activeBookingsBulanIni->groupBy(fn ($b) => Carbon::parse($b->tanggal_booking)->format('Y-m-d'));
+
+            $aula->tanggal_terpakai = $groupedByDate->keys()->values()->toArray();
+
+            $aula->date_statuses = $groupedByDate->map(function ($items) {
+                $sesis = $items->pluck('sesi_waktu')->map(fn ($s) => strtolower((string) $s))->all();
+                $hasSeharian = in_array('seharian', $sesis, true);
+                $hasPagi = in_array('pagi', $sesis, true);
+                $hasSiang = in_array('siang', $sesis, true);
+
+                return ($hasSeharian || ($hasPagi && $hasSiang)) ? 'full' : 'partial';
+            })->toArray();
 
             // ============================================
             // 2. DETAIL BOOKING PER TANGGAL (untuk tooltip)
             // ============================================
-            $aula->booking_map = Booking::where('aula_id', $aula->id)
-                ->whereMonth('tanggal_booking', $bulanIni)
-                ->whereYear('tanggal_booking', $tahunIni)
-                ->whereIn('status', ['pending', 'approved'])
-                ->get(['tanggal_booking', 'nama_penanggung_jawab', 'sesi_waktu', 'keperluan'])
-                ->groupBy(fn ($b) => Carbon::parse($b->tanggal_booking)->format('Y-m-d'))
+            $aula->booking_map = $groupedByDate
                 ->map(function ($items) {
                     return $items->map(function ($b) {
                         return [
@@ -84,6 +90,8 @@ class BookingController extends Controller
      */
     public function show(int $id)
     {
+        Booking::syncExpiredStatuses();
+
         $aula = Aula::findOrFail($id);
 
         if (! $aula->status_aktif && ! $this->isUserAdmin()) {
@@ -98,6 +106,8 @@ class BookingController extends Controller
      */
     public function store(Request $request)
     {
+        Booking::syncExpiredStatuses();
+
         $rules = [
             'aula_id' => 'required|exists:aulas,id',
             'tanggal_booking' => 'required|date|after_or_equal:today',
@@ -157,6 +167,8 @@ class BookingController extends Controller
      */
     public function checkAvailability(Request $request)
     {
+        Booking::syncExpiredStatuses();
+
         $validator = Validator::make($request->all(), [
             'aula_id' => 'required|exists:aulas,id',
             'tanggal_booking' => 'required|date',
@@ -220,6 +232,10 @@ class BookingController extends Controller
      */
     private function isAvailable(Request $request): bool
     {
+        if (Booking::isSessionTimePassed((string) $request->tanggal_booking, (string) $request->sesi_waktu)) {
+            return false;
+        }
+
         $query = Booking::where('aula_id', $request->aula_id)
             ->where('tanggal_booking', $request->tanggal_booking)
             ->whereIn('status', ['pending', 'approved']);

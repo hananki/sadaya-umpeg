@@ -622,7 +622,7 @@
         type="button"
         title="Tanya Asisten AI"
         class="flex h-14 w-14 items-center justify-center rounded-full text-white transition-transform duration-200 active:scale-95">
-    <img src="{{ asset('image/logo.png') }}" alt="Pojok Bapelit" class="h-8 w-8 object-contain">
+    <img src="{{ asset('image/logo.png') }}" alt="SADAYA UMPEG" class="h-8 w-8 object-contain">
 </button>
 
 {{-- ═══════════════════════════════════════════════════════════ --}}
@@ -636,7 +636,7 @@
              class="chatbot-header relative flex cursor-move select-none items-center gap-3 px-4 py-3 pr-24">
             <div class="chatbot-header-content flex items-center gap-3 w-full">
                 <div class="chatbot-header-logo">
-                    <img src="{{ asset('image/logo.png') }}" alt="Pojok Bapelit">
+                    <img src="{{ asset('image/logo.png') }}" alt="SADAYA UMPEG">
                     <span class="chatbot-online-dot"></span>
                 </div>
                 <div class="min-w-0 flex-1">

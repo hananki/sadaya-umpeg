@@ -86,7 +86,7 @@ class AbsensiHistoryTools implements ToolGroup
             case 'get_absensi_peserta':
                 // HANYA Admin/Pengelola yang boleh lihat detail peserta
                 if (! $isAdminOrPengelola) {
-                    return 'Maaf, fitur ini hanya untuk Admin dan Pengelola Absensi.';
+                    return $this->fail('Maaf, fitur ini hanya untuk Admin dan Pengelola Absensi.');
                 }
                 return $this->getPeserta($arguments);
 
@@ -95,7 +95,7 @@ class AbsensiHistoryTools implements ToolGroup
                 return $this->getAbsensiSaya($user, $arguments);
 
             default:
-                return "Fungsi tidak dikenal: {$name}";
+                return $this->fail("Fungsi tidak dikenal: {$name}");
         }
     }
 
@@ -127,11 +127,11 @@ class AbsensiHistoryTools implements ToolGroup
         $sesi = $query->orderBy('tanggal', 'desc')->limit(10)->get();
 
         if ($sesi->isEmpty()) {
-            return 'Belum ada sesi absensi dalam 14 hari terakhir untuk filter tersebut. Jika kamu mencari data yang lebih lama, silakan buka menu "Presensi Saya" di sidebar untuk melihat riwayat lengkap.';
+            return $this->ok('Belum ada sesi absensi dalam 14 hari terakhir untuk filter tersebut. Jika kamu mencari data yang lebih lama, silakan buka menu "Presensi Saya" di sidebar untuk melihat riwayat lengkap.');
         }
 
         $lines = $sesi->map(fn($s) => "- [ID {$s->id}] {$s->nama_sesi} (Tanggal: {$s->tanggal->format('d-m-Y')}, Lokasi: {$s->lokasi})");
-        return "Ditemukan " . $sesi->count() . " sesi (maksimal 14 hari terakhir):\n" . $lines->implode("\n") . "\n\nUntuk riwayat yang lebih lengkap, silakan buka menu **Presensi Saya**.";
+        return $this->ok("Ditemukan " . $sesi->count() . " sesi (maksimal 14 hari terakhir):\n" . $lines->implode("\n") . "\n\nUntuk riwayat yang lebih lengkap, silakan buka menu **Presensi Saya**.");
     }
 
     private function getPeserta(array $args): string
@@ -141,7 +141,7 @@ class AbsensiHistoryTools implements ToolGroup
 
         $sesi = AbsensiSesi::find($sesiId);
         if (! $sesi) {
-            return 'Sesi absensi tidak ditemukan.';
+            return $this->fail('Sesi absensi tidak ditemukan.');
         }
 
         $query = AbsensiDetail::with('user:id,name')
@@ -158,11 +158,11 @@ class AbsensiHistoryTools implements ToolGroup
         $peserta = $query->get();
 
         if ($peserta->isEmpty()) {
-            return "Tidak ada peserta dengan status '{$status}' di sesi \"{$sesi->nama_sesi}\".";
+            return $this->ok("Tidak ada peserta dengan status '{$status}' di sesi \"{$sesi->nama_sesi}\".");
         }
 
         $names = $peserta->map(fn($p) => $p->user->name ?? 'User Dihapus');
-        return "Ada {$peserta->count()} peserta dengan status '{$status}' di sesi \"{$sesi->nama_sesi}\":\n- " . $names->implode("\n- ");
+        return $this->ok("Ada {$peserta->count()} peserta dengan status '{$status}' di sesi \"{$sesi->nama_sesi}\":\n- " . $names->implode("\n- "));
     }
 
     private function getAbsensiSaya(Authenticatable $user, array $args): string
@@ -181,7 +181,7 @@ class AbsensiHistoryTools implements ToolGroup
         $details = $query->orderBy('created_at', 'desc')->limit(10)->get();
 
         if ($details->isEmpty()) {
-            return 'Kamu belum punya riwayat absensi dalam 14 hari terakhir. Jika ingin melihat riwayat lengkap, silakan buka menu **Presensi Saya**.';
+            return $this->ok('Kamu belum punya riwayat absensi dalam 14 hari terakhir. Jika ingin melihat riwayat lengkap, silakan buka menu **Presensi Saya**.');
         }
 
         // Hitung statistik 14 hari terakhir
@@ -198,8 +198,20 @@ class AbsensiHistoryTools implements ToolGroup
             return "- {$nama} ({$tgl}): {$status}";
         });
 
-        return "Riwayat absensi kamu (14 hari terakhir) — Hadir: {$totalHadir}, Tidak Hadir: {$totalTidak}:\n" 
+        return $this->ok("Riwayat absensi kamu (14 hari terakhir) — Hadir: {$totalHadir}, Tidak Hadir: {$totalTidak}:\n" 
             . $lines->implode("\n") 
-            . "\n\nIngin lihat riwayat lengkap? Buka menu **Presensi Saya** di sidebar ya.";
+            . "\n\nIngin lihat riwayat lengkap? Buka menu **Presensi Saya** di sidebar ya.");
+    }
+
+    // ── Helper JSON ───────────────────────────────────────────────
+
+    private function ok(string $message): string
+    {
+        return json_encode(['success' => true, 'message' => $message], JSON_UNESCAPED_UNICODE);
+    }
+
+    private function fail(string $error): string
+    {
+        return json_encode(['success' => false, 'error' => $error], JSON_UNESCAPED_UNICODE);
     }
 }

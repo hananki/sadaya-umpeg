@@ -59,4 +59,16 @@ class Setting extends Model
 
         return $file;
     }
+
+    // =================================================================
+    // TAMBAHAN BARU: FITUR GOOGLE DRIVE
+    // =================================================================
+
+    /**
+     * Cek apakah fitur backup ke Google Drive sedang aktif atau tidak.
+     */
+    public static function driveActive(): bool
+    {
+        return filter_var(self::get('drive_active', false), FILTER_VALIDATE_BOOLEAN);
+    }
 }

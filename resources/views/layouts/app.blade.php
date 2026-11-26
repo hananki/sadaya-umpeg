@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Pojok Bapelit') }}</title>
+    <title>{{ config('app.name', 'SADAYA UMPEG') }}</title>
 
     <link rel="icon" type="image/png" href="{{ asset('image/logo.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('image/logo.png') }}">
@@ -34,7 +34,7 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex justify-between h-16">
                     <div class="flex items-center">
-                        <span class="text-xl font-bold text-indigo-600">Pojok Bapelit</span>
+                        <span class="text-xl font-bold text-indigo-600">SADAYA UMPEG</span>
                     </div>
                     <div class="flex items-center space-x-4">
                         <a href="{{ route('login') }}" class="text-gray-700 hover:text-indigo-600">Login</a>

@@ -587,24 +587,31 @@ class AbsensiController extends Controller
         return view('admin.absensi.pegawai', compact('pegawai', 'search', 'filterBidang', 'bidangList'));
     }
 
-    /**
+      /**
      * Khusus dipanggil oleh Chatbot AI (Function Calling)
      * Menghindari redirect agar AI bisa membaca hasilnya sebagai teks.
      */
-       public function storeViaChatbot(Request $request)
+    public function storeViaChatbot(Request $request)
     {
-        $validated = $request->validate([
-            'nama_sesi' => 'required|string|max:255',
-            'tanggal' => 'required|date',
-            'lokasi' => 'required|string|max:255',
-            'catatan' => 'nullable|string',
-            'pilih_bidang' => 'nullable|array',
-            'pilih_bidang.*' => 'string',
-            'pilih_jabatan' => 'nullable|array',
-            'pilih_jabatan.*' => 'string',
-            'pilih_user_ids' => 'nullable|array',
-            'pilih_user_ids.*' => 'integer|exists:users,id',
-        ]);
+        try {
+            $validated = $request->validate([
+                'nama_sesi' => 'required|string|max:255',
+                'tanggal' => 'required|date',
+                'lokasi' => 'required|string|max:255',
+                'catatan' => 'nullable|string',
+                'pilih_bidang' => 'nullable|array',
+                'pilih_bidang.*' => 'string',
+                'pilih_jabatan' => 'nullable|array',
+                'pilih_jabatan.*' => 'string',
+                'pilih_user_ids' => 'nullable|array',
+                'pilih_user_ids.*' => 'integer|exists:users,id',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'error' => implode('; ', collect($e->errors())->flatten()->all()),
+            ], 422);
+        }
 
         $sesi = AbsensiSesi::create([
             'nama_sesi' => $validated['nama_sesi'],
@@ -635,15 +642,20 @@ class AbsensiController extends Controller
                         $bidangNormal = [];
                         $includeTanpaBidang = false;
                         foreach ($pilihBidang as $b) {
-                            if (strtoupper(trim($b)) === 'TANPA BIDANG' || strtoupper(trim($b)) === '(TANPA BIDANG)') {
+                            $trimmed = strtoupper(trim($b));
+                            if ($trimmed === 'TANPA BIDANG' || $trimmed === '(TANPA BIDANG)') {
                                 $includeTanpaBidang = true;
                             } else {
-                                $bidangNormal[] = strtoupper(trim($b));
+                                $bidangNormal[] = $trimmed;
                             }
                         }
                         $q->orWhere(function ($sub) use ($bidangNormal, $includeTanpaBidang) {
                             if (! empty($bidangNormal)) {
-                                $sub->whereIn('bidang', $bidangNormal);
+                                // [FIX] case-insensitive: UPPER(bidang) IN (...)
+                                $sub->whereRaw(
+                                    'UPPER(TRIM(bidang)) IN (' . implode(',', array_fill(0, count($bidangNormal), '?')) . ')',
+                                    $bidangNormal
+                                );
                             }
                             if ($includeTanpaBidang) {
                                 $sub->orWhere(function ($q2) {
@@ -657,15 +669,20 @@ class AbsensiController extends Controller
                         $jabatanNormal = [];
                         $includeTanpaJabatan = false;
                         foreach ($pilihJabatan as $j) {
-                            if (strtoupper(trim($j)) === 'TANPA JABATAN' || strtoupper(trim($j)) === '(TANPA JABATAN)') {
+                            $trimmed = strtoupper(trim($j));
+                            if ($trimmed === 'TANPA JABATAN' || $trimmed === '(TANPA JABATAN)') {
                                 $includeTanpaJabatan = true;
                             } else {
-                                $jabatanNormal[] = strtoupper(trim($j));
+                                $jabatanNormal[] = $trimmed;
                             }
                         }
                         $q->orWhere(function ($sub) use ($jabatanNormal, $includeTanpaJabatan) {
                             if (! empty($jabatanNormal)) {
-                                $sub->whereIn('jabatan', $jabatanNormal);
+                                // [FIX] case-insensitive: UPPER(jabatan) IN (...)
+                                $sub->whereRaw(
+                                    'UPPER(TRIM(jabatan)) IN (' . implode(',', array_fill(0, count($jabatanNormal), '?')) . ')',
+                                    $jabatanNormal
+                                );
                             }
                             if ($includeTanpaJabatan) {
                                 $sub->orWhere(function ($q2) {

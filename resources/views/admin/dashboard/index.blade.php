@@ -1,6 +1,14 @@
-@extends('layouts.admin')
+@php
+    $user = Auth::user();
+    $isAdmin = $user?->isAdmin() ?? false;
+    $currentRole = $user?->role ?? 'user';
+    $canManageBooking = $isAdmin || $currentRole === 'pengelola_aula';
+    $layout = $isAdmin ? 'layouts.admin' : 'layouts.user';
+@endphp
 
-@section('title', 'Dashboard - Admin')
+@extends($layout)
+
+@section('title', 'Dashboard - Sadaya Umpeg')
 
 @section('content')
 <div class="space-y-6 bg-slate-50 min-h-screen pb-10">
@@ -11,7 +19,7 @@
         <div class="absolute bottom-0 left-0 -ml-16 -mb-16 w-48 h-48 rounded-full bg-black/10 pointer-events-none rotate-anim-reverse"></div>
         
         <div class="relative z-10">
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-sm">Dashboard Admin</h1>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-sm">Dashboard Sadaya  Umpeg</h1>
             <p class="text-sm sm:text-base text-teal-50 mt-1.5 leading-relaxed">
                 Selamat datang kembali, <strong>{{ Auth::user()->name }}</strong>! Berikut adalah ringkasan aktivitas sistem hari ini.
             </p>
@@ -117,7 +125,7 @@
     </div>
 
     <!-- Secondary Statistics (Middle) -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <!-- Booking Status Summary -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full">
             <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
@@ -148,50 +156,42 @@
             </div>
         </div>
 
-        <!-- Absensi Status Summary -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full">
-            <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
-                <svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                Status Absensi
-            </h3>
+        <!-- Absensi Status Summary (Per Sesi / Semua Sesi) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full" x-data="absensiStatusCard()">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Status Absensi
+                </h3>
+                <span class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200"
+                      x-text="selectedSesi ? selectedSesi.tanggal : 'Semua Sesi'"></span>
+            </div>
+
+            <div class="mb-4">
+                <select x-model="selectedSesiId"
+                        class="w-full text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <option value="">Semua Sesi (Total Keseluruhan)</option>
+                    <template x-for="sesi in sessions" :key="sesi.id">
+                        <option :value="sesi.id" x-text="sesi.nama_sesi + ' (' + sesi.tanggal + ')'"></option>
+                    </template>
+                </select>
+            </div>
+
             <div class="space-y-3 flex-1">
                 <div class="flex items-center justify-between">
-                    <span class="text-sm text-slate-600 font-medium">Hadir</span>
-                    <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold">{{ $hadir }}</span>
+                    <span class="text-sm text-slate-600 font-medium">Sudah Absen (Hadir)</span>
+                    <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold"
+                          x-text="currentStats.hadir"></span>
                 </div>
                 <div class="flex items-center justify-between">
-                    <span class="text-sm text-slate-600 font-medium">Tidak Hadir</span>
-                    <span class="px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-bold">{{ $tidak }}</span>
+                    <span class="text-sm text-slate-600 font-medium">Sudah Absen (Tidak Hadir)</span>
+                    <span class="px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-bold"
+                          x-text="currentStats.tidak"></span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-sm text-slate-600 font-medium">Belum Diabsen</span>
-                    <span class="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold">{{ $belumAbsen }}</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Account Summary -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full">
-            <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
-                <svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                Ringkasan Akun
-            </h3>
-            <div class="space-y-3 flex-1">
-                <div class="flex items-center justify-between">
-                    <span class="text-sm text-slate-600 font-medium">Admin</span>
-                    <span class="px-2.5 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-bold">{{ $totalAdmins }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-sm text-slate-600 font-medium">Pegawai Aktif</span>
-                    <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold">{{ $activePegawai }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-sm text-slate-600 font-medium">Akun Nonaktif</span>
-                    <span class="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold">{{ $inactiveAccounts }}</span>
-                </div>
-                <div class="flex items-center justify-between pt-3 border-t border-slate-100 mt-auto">
-                    <span class="text-sm font-bold text-slate-800">Total</span>
-                    <span class="px-2.5 py-1 bg-slate-800 text-white rounded-lg text-xs font-bold">{{ $totalUsers }}</span>
+                    <span class="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold"
+                          x-text="currentStats.belum"></span>
                 </div>
             </div>
         </div>
@@ -203,7 +203,7 @@
                     <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                     Pajak Kendaraan
                 </h3>
-                <a href="{{ route('admin.kendaraan.index') }}" class="text-teal-600 hover:text-teal-700 text-xs font-bold transition-colors">
+                <a href="{{ $isAdmin ? route('admin.kendaraan.index') : route('kendaraan.index') }}" class="text-teal-600 hover:text-teal-700 text-xs font-bold transition-colors">
                     Lihat Semua →
                 </a>
             </div>
@@ -265,13 +265,279 @@
         </div>
     </div>
 
-    <!-- Bottom Section: Recent & Top -->
+    <!-- Kalender Booking Aula -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5" x-data="aulaBookingCalendar()">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-5">
+            <div>
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    Kalender Booking Aula
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Pilih tanggal untuk melihat aula yang kosong dan sudah dibooking.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <select x-model="selectedAulaId" class="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <option value="">Semua Aula ({{ $calendarAulas->count() }})</option>
+                    @foreach($calendarAulas as $aulaItem)
+                        <option value="{{ $aulaItem['id'] }}">{{ $aulaItem['nama'] }}</option>
+                    @endforeach
+                </select>
+
+                <div class="inline-flex items-center bg-slate-100 rounded-lg p-1 gap-1">
+                    <button type="button" @click="prevMonth()" class="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-white rounded-md transition">&lt;</button>
+                    <span class="px-3 py-1 text-xs font-bold text-slate-800 min-w-[125px] text-center" x-text="monthLabel"></span>
+                    <button type="button" @click="nextMonth()" class="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-white rounded-md transition">&gt;</button>
+                </div>
+
+                <button type="button" @click="goToday()" class="px-3 py-2 text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition">
+                    Hari Ini
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <!-- Grid Kalender -->
+            <div class="xl:col-span-2">
+                <div class="grid grid-cols-7 gap-1.5 text-center mb-2">
+                    <div class="text-[11px] font-bold text-slate-500 py-1">SEN</div>
+                    <div class="text-[11px] font-bold text-slate-500 py-1">SEL</div>
+                    <div class="text-[11px] font-bold text-slate-500 py-1">RAB</div>
+                    <div class="text-[11px] font-bold text-slate-500 py-1">KAM</div>
+                    <div class="text-[11px] font-bold text-slate-500 py-1">JUM</div>
+                    <div class="text-[11px] font-bold text-rose-500 py-1">SAB</div>
+                    <div class="text-[11px] font-bold text-rose-500 py-1">MIN</div>
+                </div>
+
+                <div class="grid grid-cols-7 gap-1.5">
+                    <template x-for="blank in leadingBlanks" :key="'blank-' + blank">
+                        <div class="h-16 sm:h-20 rounded-xl bg-slate-50/60 border border-slate-100"></div>
+                    </template>
+
+                    <template x-for="day in daysInMonth" :key="day.dateStr">
+                        <button type="button"
+                                @click="selectedDate = day.dateStr"
+                                :class="[
+                                    'h-16 sm:h-20 p-1.5 sm:p-2 rounded-xl border text-left flex flex-col justify-between transition-all',
+                                    selectedDate === day.dateStr ? 'ring-2 ring-teal-500 border-teal-500 shadow-sm' : 'border-slate-200 hover:border-teal-300',
+                                    day.status === 'full' ? 'bg-rose-50/80' : (day.status === 'partial' ? 'bg-amber-50/80' : 'bg-emerald-50/60')
+                                ]">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="text-xs sm:text-sm font-bold"
+                                      :class="day.isToday ? 'bg-teal-600 text-white px-1.5 py-0.5 rounded-md' : 'text-slate-800'"
+                                      x-text="day.day"></span>
+                                <span class="w-2 h-2 rounded-full"
+                                      :class="day.status === 'full' ? 'bg-rose-500' : (day.status === 'partial' ? 'bg-amber-500' : 'bg-emerald-500')"></span>
+                            </div>
+
+                            <div class="hidden sm:block text-[10px] font-semibold leading-tight truncate w-full">
+                                <template x-if="day.bookedCount === 0">
+                                    <span class="text-emerald-700" x-text="day.availableCount + ' kosong'"></span>
+                                </template>
+                                <template x-if="day.bookedCount > 0">
+                                    <span :class="day.availableCount === 0 ? 'text-rose-700' : 'text-amber-700'"
+                                          x-text="day.bookedCount + ' book · ' + day.availableCount + ' kosong'"></span>
+                                </template>
+                            </div>
+                        </button>
+                    </template>
+                </div>
+
+                <!-- Legend -->
+                <div class="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600">
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Semua Aula Kosong
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Sebagian Dibooking
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Semua Aula Dibooking
+                    </span>
+                </div>
+            </div>
+
+            <!-- Detail Tanggal Terpilih -->
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 flex flex-col gap-4">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Detail Tanggal</p>
+                        <h4 class="text-sm font-extrabold text-slate-800 mt-0.5" x-text="selectedDateFormatted"></h4>
+                    </div>
+                    <a href="{{ route('booking.index') }}" class="text-xs font-bold text-teal-600 hover:text-teal-700">
+                        Booking Aula →
+                    </a>
+                </div>
+
+                <!-- Aula Sudah Dibooking -->
+                <div>
+                    <p class="text-xs font-bold text-rose-700 uppercase tracking-wider mb-2 flex items-center justify-between">
+                        <span>Aula Dibooking</span>
+                        <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700" x-text="selectedDayDetails.bookings.length"></span>
+                    </p>
+                    <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                        <template x-if="selectedDayDetails.bookings.length === 0">
+                            <p class="text-xs text-slate-500 bg-white rounded-xl border border-dashed border-slate-200 p-3 text-center">
+                                Belum ada booking pada tanggal ini.
+                            </p>
+                        </template>
+                        <template x-for="b in selectedDayDetails.bookings" :key="b.id">
+                            <div class="bg-white rounded-xl border border-rose-200 p-3 shadow-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-xs font-bold text-slate-900" x-text="b.aula_nama"></p>
+                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-md uppercase"
+                                          :class="b.status === 'approved' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'"
+                                          x-text="b.status"></span>
+                                </div>
+                                <p class="text-[11px] text-slate-600 mt-1">
+                                    <span class="font-semibold" x-text="b.sesi"></span> · <span x-text="b.penanggung_jawab"></span>
+                                </p>
+                                <p class="text-[11px] text-slate-500 truncate mt-0.5" x-text="b.keperluan"></p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Aula Kosong -->
+                <div>
+                    <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2 flex items-center justify-between">
+                        <span>Aula Kosong / Tersedia</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700" x-text="selectedDayDetails.availableAulas.length"></span>
+                    </p>
+                    <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                        <template x-if="selectedDayDetails.availableAulas.length === 0">
+                            <p class="text-xs text-slate-500 bg-white rounded-xl border border-dashed border-slate-200 p-3 text-center">
+                                Tidak ada aula kosong pada tanggal ini.
+                            </p>
+                        </template>
+                        <template x-for="aula in selectedDayDetails.availableAulas" :key="aula.id">
+                            <div class="bg-white rounded-xl border border-emerald-200 p-3 flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-900" x-text="aula.nama"></p>
+                                    <p class="text-[11px] text-slate-500" x-text="aula.available_label + ' · Kapasitas ' + aula.kapasitas + ' org' + (aula.lokasi ? ' · ' + aula.lokasi : '')"></p>
+                                </div>
+                                <a :href="aula.booking_url"
+                                   class="px-2.5 py-1.5 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shrink-0">
+                                    Booking
+                                </a>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Absensi Users (5 Paling Sering Hadir & 5 Sering Tidak Hadir) -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- 5 User Paling Sering Hadir -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    5 User Paling Sering Hadir
+                </h3>
+                <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">Top Hadir</span>
+            </div>
+            <div class="space-y-3 flex-1">
+                @forelse($topHadirUsers as $index => $hadirUser)
+                    @php
+                        $starCount = max(1, 5 - $index);
+                    @endphp
+                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 hover:bg-emerald-50/40 transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-8 h-8 rounded-full {{ $index === 0 ? 'bg-amber-100 text-amber-600 ring-2 ring-amber-300' : 'bg-emerald-100 text-emerald-700' }} flex items-center justify-center text-sm font-bold shrink-0">
+                                @if($index === 0)
+                                    ★
+                                @else
+                                    {{ $index + 1 }}
+                                @endif
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <p class="text-sm font-bold text-slate-900 truncate">{{ $hadirUser->name }}</p>
+                                    <span class="inline-flex items-center gap-0.5 text-amber-400 shrink-0" title="{{ $starCount }} Bintang">
+                                        @for($s = 1; $s <= 5; $s++)
+                                            <svg class="w-3.5 h-3.5 {{ $s <= $starCount ? 'text-amber-400' : 'text-slate-200' }}" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                            </svg>
+                                        @endfor
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500 truncate">{{ $hadirUser->jabatan ?: ($hadirUser->bidang ?: 'Pegawai') }}</p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold shrink-0">
+                            {{ $hadirUser->hadir_count }} hadir
+                        </span>
+                    </div>
+                @empty
+                    <p class="text-center text-slate-500 py-6 text-sm font-medium">Belum ada data kehadiran.</p>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- 5 User Sering Tidak Hadir -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    5 User Sering Tidak Hadir
+                </h3>
+                <span class="text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">Top Tidak Hadir</span>
+            </div>
+            <div class="space-y-3 flex-1">
+                @forelse($topTidakHadirUsers as $index => $absentUser)
+                    @php
+                        $starCount = max(1, 5 - $index);
+                    @endphp
+                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 hover:bg-rose-50/40 transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-8 h-8 rounded-full {{ $index === 0 ? 'bg-rose-100 text-rose-600 ring-2 ring-rose-300' : 'bg-rose-100 text-rose-700' }} flex items-center justify-center text-sm font-bold shrink-0">
+                                @if($index === 0)
+                                    ★
+                                @else
+                                    {{ $index + 1 }}
+                                @endif
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <p class="text-sm font-bold text-slate-900 truncate">{{ $absentUser->name }}</p>
+                                    <span class="inline-flex items-center gap-0.5 shrink-0" title="{{ $starCount }} Bintang">
+                                        @for($s = 1; $s <= 5; $s++)
+                                            <svg class="w-3.5 h-3.5 {{ $s <= $starCount ? 'text-rose-400' : 'text-slate-200' }}" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                            </svg>
+                                        @endfor
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500 truncate">{{ $absentUser->jabatan ?: ($absentUser->bidang ?: 'Pegawai') }}</p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold shrink-0">
+                            {{ $absentUser->tidak_hadir_count }} tidak hadir
+                        </span>
+                    </div>
+                @empty
+                    <p class="text-center text-slate-500 py-6 text-sm font-medium">Belum ada data ketidakhadiran.</p>
+                @endforelse
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section: Recent Bookings -->
+    <div class="grid grid-cols-1 gap-5">
         <!-- Recent Bookings -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-base font-bold text-slate-800">Booking Terbaru</h3>
-                <a href="{{ route('admin.kelolabooking.index') }}" class="text-teal-600 hover:text-teal-700 text-sm font-bold transition-colors">
+                <a href="{{ $canManageBooking ? route('admin.kelolabooking.index') : route('booking.index') }}" class="text-teal-600 hover:text-teal-700 text-sm font-bold transition-colors">
                     Lihat Semua →
                 </a>
             </div>
@@ -304,53 +570,15 @@
                 </table>
             </div>
         </div>
-
-        <!-- Top Aulas -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-base font-bold text-slate-800">Aula Paling Sering Dibook</h3>
-                <a href="{{ route('admin.aula.index') }}" class="text-teal-600 hover:text-teal-700 text-sm font-bold transition-colors">
-                    Lihat Semua →
-                </a>
-            </div>
-            <div class="space-y-3 flex-1">
-                @forelse($topAula as $index => $aula)
-                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 hover:bg-slate-100 transition-colors group">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center text-sm font-bold group-hover:bg-teal-600 group-hover:text-white transition-colors">
-                                {{ $index + 1 }}
-                            </div>
-                            <div>
-                                <p class="text-sm font-bold text-slate-900">{{ $aula->nama }}</p>
-                                <p class="text-xs text-slate-500 mt-0.5">Kapasitas: {{ $aula->kapasitas }} orang</p>
-                            </div>
-                        </div>
-                        <span class="px-3 py-1.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold">
-                            {{ $aula->bookings_count }} booking
-                        </span>
-                    </div>
-                @empty
-                    <p class="text-center text-slate-500 py-6 font-medium">Tidak ada aula</p>
-                @endforelse
-            </div>
-        </div>
     </div>
 
     <!-- Charts Section -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- Booking Trend Chart -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 lg:col-span-2">
             <h3 class="text-base font-bold text-slate-800 mb-4">Booking Trend (12 Bulan)</h3>
             <div class="relative w-full" style="height: 280px;">
                 <canvas id="bookingTrendChart"></canvas>
-            </div>
-        </div>
-
-        <!-- Booking Status Chart -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-            <h3 class="text-base font-bold text-slate-800 mb-4">Distribusi Status Booking</h3>
-            <div class="relative w-full flex justify-center" style="height: 280px;">
-                <canvas id="bookingStatusChart"></canvas>
             </div>
         </div>
 
@@ -448,44 +676,203 @@
         }
     });
 
-    // ===== BOOKING STATUS CHART =====
-    const bookingStatusCtx = document.getElementById('bookingStatusChart').getContext('2d');
-    new Chart(bookingStatusCtx, {
-        type: 'doughnut',
-        data: {
-            labels: ['Pending', 'Approved', 'Completed', 'Rejected', 'Cancelled'],
-            datasets: [{
-                data: [
-                    {{ $pendingBookings ?? 0 }},
-                    {{ $approvedBookings ?? 0 }},
-                    {{ $completedBookings ?? 0 }},
-                    {{ $rejectedBookings ?? 0 }},
-                    {{ $cancelledBookings ?? 0 }}
-                ],
-                backgroundColor: [colors.warning, colors.info, colors.success, colors.danger, '#94a3b8'],
-                borderColor: '#fff',
-                borderWidth: 2,
-                hoverOffset: 4
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '65%',
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: { padding: 20, usePointStyle: true, font: { size: 11, weight: 'bold' } }
-                },
-                tooltip: {
-                    backgroundColor: '#0f172a',
-                    padding: 12,
-                    titleFont: { size: 13, weight: 'bold' },
-                    bodyFont: { size: 13 }
+    // ===== STATUS ABSENSI PER SESI (ALPINE) =====
+    function absensiStatusCard() {
+        const sessions = @json($absensiSesiStats);
+        const totalStats = {
+            hadir: {{ $hadir ?? 0 }},
+            tidak: {{ $tidak ?? 0 }},
+            belum: {{ $belumAbsen ?? 0 }},
+        };
+
+        return {
+            sessions,
+            selectedSesiId: '',
+
+            get selectedSesi() {
+                if (!this.selectedSesiId) {
+                    return null;
                 }
-            }
-        }
-    });
+                return this.sessions.find(s => String(s.id) === String(this.selectedSesiId)) || null;
+            },
+
+            get currentStats() {
+                if (!this.selectedSesi) {
+                    return totalStats;
+                }
+                return {
+                    hadir: this.selectedSesi.hadir,
+                    tidak: this.selectedSesi.tidak,
+                    belum: this.selectedSesi.belum,
+                };
+            },
+        };
+    }
+
+    // ===== KALENDER BOOKING AULA (ALPINE) =====
+    function aulaBookingCalendar() {
+        const aulas = @json($calendarAulas);
+        const bookings = @json($calendarBookings);
+        const now = new Date();
+        const todayStr = [
+            now.getFullYear(),
+            String(now.getMonth() + 1).padStart(2, '0'),
+            String(now.getDate()).padStart(2, '0')
+        ].join('-');
+
+        const monthNames = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+        return {
+            currentYear: now.getFullYear(),
+            currentMonth: now.getMonth(),
+            selectedDate: todayStr,
+            selectedAulaId: '',
+
+            get monthLabel() {
+                return `${monthNames[this.currentMonth]} ${this.currentYear}`;
+            },
+
+            get filteredAulas() {
+                if (!this.selectedAulaId) {
+                    return aulas;
+                }
+                return aulas.filter(a => String(a.id) === String(this.selectedAulaId));
+            },
+
+            get filteredBookings() {
+                if (!this.selectedAulaId) {
+                    return bookings;
+                }
+                return bookings.filter(b => String(b.aula_id) === String(this.selectedAulaId));
+            },
+
+            get leadingBlanks() {
+                const firstDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
+                const mondayIndex = (firstDay + 6) % 7;
+                return Array.from({ length: mondayIndex }, (_, i) => i + 1);
+            },
+
+            get daysInMonth() {
+                const totalDays = new Date(this.currentYear, this.currentMonth + 1, 0).getDate();
+                const targetAulas = this.filteredAulas;
+                const activeBookings = this.filteredBookings;
+                const result = [];
+
+                for (let d = 1; d <= totalDays; d++) {
+                    const dateStr = [
+                        this.currentYear,
+                        String(this.currentMonth + 1).padStart(2, '0'),
+                        String(d).padStart(2, '0')
+                    ].join('-');
+
+                    const dayBookings = activeBookings.filter(b => b.tanggal === dateStr);
+                    let fullBookedCount = 0;
+                    let partialBookedCount = 0;
+
+                    targetAulas.forEach(a => {
+                        const aulaBookings = dayBookings.filter(b => String(b.aula_id) === String(a.id));
+                        const sesis = aulaBookings.map(b => b.sesi_raw);
+                        const hasFull = sesis.includes('seharian') || (sesis.includes('pagi') && sesis.includes('siang'));
+
+                        if (hasFull) {
+                            fullBookedCount += 1;
+                        } else if (aulaBookings.length > 0) {
+                            partialBookedCount += 1;
+                        }
+                    });
+
+                    const availableCount = targetAulas.length - fullBookedCount;
+                    const bookedCount = fullBookedCount + partialBookedCount;
+
+                    let status = 'empty';
+                    if (targetAulas.length > 0 && fullBookedCount === targetAulas.length) {
+                        status = 'full';
+                    } else if (bookedCount > 0) {
+                        status = 'partial';
+                    }
+
+                    result.push({
+                        day: d,
+                        dateStr,
+                        isToday: dateStr === todayStr,
+                        bookedCount,
+                        availableCount,
+                        status,
+                    });
+                }
+
+                return result;
+            },
+
+            get selectedDateFormatted() {
+                const [y, m, d] = this.selectedDate.split('-').map(Number);
+                const dateObj = new Date(y, m - 1, d);
+                return `${dayNames[dateObj.getDay()]}, ${d} ${monthNames[m - 1]} ${y}`;
+            },
+
+            get selectedDayDetails() {
+                const dayBookings = this.filteredBookings.filter(b => b.tanggal === this.selectedDate);
+                const availableAulas = this.filteredAulas
+                    .map(a => {
+                        const aulaBookings = dayBookings.filter(b => String(b.aula_id) === String(a.id));
+                        const sesis = aulaBookings.map(b => b.sesi_raw);
+                        const hasSeharian = sesis.includes('seharian');
+                        const hasPagi = sesis.includes('pagi');
+                        const hasSiang = sesis.includes('siang');
+
+                        if (hasSeharian || (hasPagi && hasSiang)) {
+                            return null;
+                        }
+
+                        let availableLabel = 'Seharian (Pagi & Siang)';
+                        if (hasPagi && !hasSiang) {
+                            availableLabel = 'Tersedia Sesi Siang';
+                        } else if (hasSiang && !hasPagi) {
+                            availableLabel = 'Tersedia Sesi Pagi';
+                        }
+
+                        return {
+                            ...a,
+                            available_label: availableLabel,
+                        };
+                    })
+                    .filter(Boolean);
+
+                return {
+                    bookings: dayBookings,
+                    availableAulas,
+                };
+            },
+
+            prevMonth() {
+                if (this.currentMonth === 0) {
+                    this.currentMonth = 11;
+                    this.currentYear -= 1;
+                } else {
+                    this.currentMonth -= 1;
+                }
+            },
+
+            nextMonth() {
+                if (this.currentMonth === 11) {
+                    this.currentMonth = 0;
+                    this.currentYear += 1;
+                } else {
+                    this.currentMonth += 1;
+                }
+            },
+
+            goToday() {
+                this.currentYear = now.getFullYear();
+                this.currentMonth = now.getMonth();
+                this.selectedDate = todayStr;
+            },
+        };
+    }
 
     // ===== ABSENSI DISTRIBUTION CHART =====
     const absensiCtx = document.getElementById('absensiChart').getContext('2d');
