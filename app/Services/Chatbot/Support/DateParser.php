@@ -2,6 +2,9 @@
 
 namespace App\Services\Chatbot\Support;
 
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
+
 /**
  * Parser tanggal untuk chatbot: nama bulan Indonesia/Inggris, kata relatif (besok, lusa),
  * serta validasi tanggal yang sudah lewat.
@@ -24,11 +27,24 @@ class DateParser
     ];
 
     /**
-     * Ubah teks tanggal apa pun (YYYY-MM-DD, "17 Juli", "July 17, 2026", "17/7", "besok", dst.) menjadi Carbon.
-     * Tahun tidak disebut = tahun berjalan. Return null jika tidak dikenali.
+     * Ubah teks tanggal apa pun menjadi Carbon instance.
+     * Menambahkan guard clause ketat untuk mencegah crash akibat objek __PHP_Incomplete_Class.
      */
-    public function parse(string $raw): ?\Illuminate\Support\Carbon
+    public function parse(string $raw): ?Carbon
     {
+        // [SAFETY GUARD] Deteksi dan tolak objek yang gagal di-unserialize atau format tidak valid
+        if (empty($raw) 
+            || str_contains($raw, '__PHP_Incomplete_Class') 
+            || str_contains($raw, 'O:20:"DateTimeImmutable"')
+            || str_contains($raw, 'O:16:"Carbon\\Carbon"')
+            || str_starts_with(trim($raw), 'O:')) {
+            
+            Log::warning('[DateParser] Mencegah unserialize objek rusak atau format invalid', [
+                'raw_input_preview' => substr($raw, 0, 100)
+            ]);
+            return null;
+        }
+
         $tz = 'Asia/Jakarta';
         $text = mb_strtolower(trim($raw));
         $text = trim(preg_replace('/\s+/u', ' ', $text));
@@ -45,56 +61,54 @@ class DateParser
             return $today->copy()->addDays($relative[$text]);
         }
 
-        $make = static function (int $y, int $m, int $d) use ($tz): ?\Illuminate\Support\Carbon {
+        $make = static function (int $y, int $m, int $d) use ($tz): ?Carbon {
             if ($y < 1900 || $y > 2200 || ! checkdate($m, $d, $y)) {
                 return null;
             }
-
-            return \Illuminate\Support\Carbon::create($y, $m, $d, 0, 0, 0, $tz);
+            return Carbon::create($y, $m, $d, 0, 0, 0, $tz);
         };
 
         $year = (int) $today->year;
 
-        // 2026-07-17
+        // Format: 2026-07-17
         if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $text, $m)) {
             return $make((int) $m[1], (int) $m[2], (int) $m[3]);
         }
 
-        // 17/07/2026, 17-07-2026, 17.07.2026
+        // Format: 17/07/2026, 17-07-2026, 17.07.2026
         if (preg_match('/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/', $text, $m)) {
             return $make((int) $m[3], (int) $m[2], (int) $m[1]);
         }
 
-        // 17/7 (tanpa tahun)
+        // Format: 17/7 (tanpa tahun)
         if (preg_match('/^(\d{1,2})[\/\-.](\d{1,2})$/', $text, $m)) {
             return $make($year, (int) $m[2], (int) $m[1]);
         }
 
         $names = array_keys(self::MONTHS);
         usort($names, fn ($a, $b) => strlen($b) <=> strlen($a));
-        $names = implode('|', array_map(fn ($n) => preg_quote($n, '/'), $names));
+        $namesPattern = implode('|', array_map(fn ($n) => preg_quote($n, '/'), $names));
 
-        // 17 juli 2026 | 17th of july | 17 jul
-        if (preg_match('/^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?('.$names.')\.?,?(?:\s+(\d{4}))?$/u', $text, $m)) {
+        // Format: 17 juli 2026 | 17th of july | 17 jul
+        if (preg_match('/^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?('.$namesPattern.')\.?,?(?:\s+(\d{4}))?$/u', $text, $m)) {
             return $make(! empty($m[3]) ? (int) $m[3] : $year, self::MONTHS[$m[2]], (int) $m[1]);
         }
 
-        // july 17 | july 17th, 2026
-        if (preg_match('/^('.$names.')\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?(?:\s+(\d{4}))?$/u', $text, $m)) {
+        // Format: july 17 | july 17th, 2026
+        if (preg_match('/^('.$namesPattern.')\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?(?:\s+(\d{4}))?$/u', $text, $m)) {
             return $make(! empty($m[3]) ? (int) $m[3] : $year, self::MONTHS[$m[1]], (int) $m[2]);
         }
 
         return null;
     }
 
-    public function formatIndo(\Illuminate\Support\Carbon $date): string
+    public function formatIndo(Carbon $date): string
     {
         return $date->copy()->locale('id')->translatedFormat('l, j F Y');
     }
 
     /**
      * Normalisasi + validasi tanggal booking. Mengubah $arguments[$key] menjadi YYYY-MM-DD.
-     * Return pesan error (string) jika tanggal kosong / tidak dikenali / sudah lewat, atau null jika aman.
      */
     public function resolveBookingDate(array &$arguments, string $key = 'tanggal_booking'): ?string
     {

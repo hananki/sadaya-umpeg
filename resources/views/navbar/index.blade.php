@@ -71,17 +71,19 @@
                     <a href="{{ route('booking.index') }}" class="text-white/90 hover:text-white font-medium transition-colors {{ request()->routeIs('booking.*') ? 'text-white border-b-2 border-white pb-1' : '' }}">
                         Booking Aula
                     </a>
-                    <a href="{{ route('riwayat.index') }}" class="text-white/90 hover:text-white font-medium transition-colors {{ request()->routeIs('riwayat.*') ? 'text-white border-b-2 border-white pb-1' : '' }}">
-                        Riwayat Booking Aula
-                    </a>
+
                     <a href="{{ route('surat.index') }}" class="text-white/90 hover:text-white font-medium transition-colors {{ request()->routeIs('surat.*') ? 'text-white border-b-2 border-white pb-1' : '' }}">
                         Ambil Surat
                     </a>
                     <a href="{{ route('presensi.index') }}" class="text-white/90 hover:text-white font-medium transition-colors {{ request()->routeIs('presensi.*') ? 'text-white border-b-2 border-white pb-1' : '' }}">
                         Presensi
                     </a>
+
                     <a href="{{ route('kendaraan.index') }}" class="text-white/90 hover:text-amber-300 font-medium transition-colors {{ request()->routeIs('kendaraan.*', 'admin.kendaraan.*') ? 'text-amber-300 border-b-2 border-amber-300 pb-1' : '' }}">
                         Pajak Kendaraan
+                    </a>
+                                        <a href="{{ route('riwayat.index') }}" class="text-white/90 hover:text-white font-medium transition-colors {{ request()->routeIs('riwayat.*') ? 'text-white border-b-2 border-white pb-1' : '' }}">
+                        Riwayat Booking Aula
                     </a>
                 </div>
 

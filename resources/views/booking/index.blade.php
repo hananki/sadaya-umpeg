@@ -132,14 +132,8 @@
 
     /* ===== ANIMASI MASUK CARD ===== */
     @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(40px) scale(0.96);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-        }
+        from { opacity: 0; transform: translateY(40px) scale(0.96); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .booking-card {
@@ -159,190 +153,28 @@
         z-index: 10;
     }
     @keyframes ripple {
-        to {
-            transform: scale(4);
-            opacity: 0;
-        }
+        to { transform: scale(4); opacity: 0; }
     }
 
     /* ===== BUTTON ANIMASI ===== */
-    .booking-btn {
-        position: relative;
-        overflow: hidden;
-    }
+    .booking-btn { position: relative; overflow: hidden; }
     .booking-btn::after {
         content: '';
         position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 0;
-        height: 0;
+        top: 50%; left: 50%;
+        width: 0; height: 0;
         border-radius: 50%;
         background: rgba(255, 255, 255, 0.25);
         transform: translate(-50%, -50%);
         transition: width 0.5s ease, height 0.5s ease;
     }
-    .booking-btn:hover::after {
-        width: 300px;
-        height: 300px;
-    }
+    .booking-btn:hover::after { width: 300px; height: 300px; }
 
-    /* ===== MINI CALENDAR ===== */
-    .mini-calendar-cell {
-        aspect-ratio: 1 / 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 10px;
-        font-weight: 600;
-        border-radius: 6px;
-        transition: background 0.15s ease;
-        position: relative;
-    }
-    @media (min-width: 640px) {
-        .mini-calendar-cell { font-size: 11px; }
-    }
-    .mini-calendar-cell.today {
-        box-shadow: inset 0 0 0 2px #6366f1;
-    }
-    .mini-calendar-cell.booked {
-        background: #ef4444;
-        color: #ffffff;
-        cursor: not-allowed;
-    }
-    .mini-calendar-cell.booked-partial {
-        background: #f59e0b;
-        color: #ffffff;
-        cursor: pointer;
-    }
-    .mini-calendar-cell.booked-partial:hover {
-        background: #d97706;
-    }
-    .mini-calendar-cell.available {
-        background: #f3f4f6;
-        color: #374151;
-        cursor: pointer;
-    }
-    .mini-calendar-cell.available:hover {
-        background: #e5e7eb;
-    }
-    .mini-calendar-cell.past {
-        color: #d1d5db;
-        background: transparent;
-        cursor: not-allowed;
-    }
-
-    /* ===== TOOLTIP KALENDER (Desktop) ===== */
-    .cal-tooltip {
-        position: absolute;
-        bottom: calc(100% + 10px);
-        left: 50%;
-        transform: translateX(-50%) translateY(4px);
-        background: #1f2937;
-        color: #fff;
-        padding: 8px 10px;
-        border-radius: 8px;
-        font-size: 10px;
-        line-height: 1.5;
-        z-index: 50;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s ease, transform 0.2s ease;
-        box-shadow: 0 8px 20px rgba(0,0,0,0.25);
-        font-weight: 500;
-        min-width: 140px;
-        max-width: 220px;
-        text-align: left;
-    }
-    .cal-tooltip::after {
-        content: '';
-        position: absolute;
-        top: 100%;
-        left: 50%;
-        transform: translateX(-50%);
-        border: 5px solid transparent;
-        border-top-color: #1f2937;
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-        .mini-calendar-cell:hover .cal-tooltip {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-    }
-
-    /* Tooltip di tepi kiri */
-    .mini-calendar-cell:nth-child(7n+1) .cal-tooltip,
-    .mini-calendar-cell:nth-child(7n+2) .cal-tooltip {
-        left: 0;
-        transform: translateX(0) translateY(4px);
-    }
-    .mini-calendar-cell:nth-child(7n+1):hover .cal-tooltip,
-    .mini-calendar-cell:nth-child(7n+2):hover .cal-tooltip {
-        transform: translateX(0) translateY(0);
-    }
-    .mini-calendar-cell:nth-child(7n+1) .cal-tooltip::after,
-    .mini-calendar-cell:nth-child(7n+2) .cal-tooltip::after {
-        left: 20%;
-    }
-
-    /* Tooltip di tepi kanan */
-    .mini-calendar-cell:nth-child(7n) .cal-tooltip,
-    .mini-calendar-cell:nth-child(7n+6) .cal-tooltip {
-        left: auto;
-        right: 0;
-        transform: translateX(0) translateY(4px);
-    }
-    .mini-calendar-cell:nth-child(7n):hover .cal-tooltip,
-    .mini-calendar-cell:nth-child(7n+6):hover .cal-tooltip {
-        transform: translateX(0) translateY(0);
-    }
-    .mini-calendar-cell:nth-child(7n) .cal-tooltip::after,
-    .mini-calendar-cell:nth-child(7n+6) .cal-tooltip::after {
-        left: auto;
-        right: 20%;
-        transform: translateX(50%);
-    }
-
-    /* ===== LIST BOOKING (SCROLL VERTIKAL) ===== */
-    .booking-list-scroll {
-        max-height: 160px;
-        overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: #cbd5e1 #f1f5f9;
-    }
-    .booking-list-scroll::-webkit-scrollbar {
-        width: 5px;
-    }
-    .booking-list-scroll::-webkit-scrollbar-track {
-        background: #f1f5f9;
-        border-radius: 999px;
-    }
-    .booking-list-scroll::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 999px;
-    }
-    .booking-list-scroll::-webkit-scrollbar-thumb:hover {
-        background: #94a3b8;
-    }
-
-    /* Animasi pulse pelan */
     @keyframes pulseSlow {
         0%, 100% { opacity: 1; }
         50%      { opacity: 0.7; }
     }
-    .animate-pulse-slow {
-        animation: pulseSlow 2s ease-in-out infinite;
-    }
-
-    @media (hover: none) and (pointer: coarse) {
-        .mini-calendar-cell {
-            cursor: pointer !important;
-        }
-        .mini-calendar-cell.past {
-            cursor: not-allowed !important;
-        }
-    }
+    .animate-pulse-slow { animation: pulseSlow 2s ease-in-out infinite; }
 
     /* ===== COLLAPSE TRANSITION ===== */
     .collapse-content {
@@ -357,35 +189,223 @@
         padding-top: 0 !important;
         padding-bottom: 0 !important;
     }
-    .collapse-chevron {
-        transition: transform 0.3s ease;
+    .collapse-chevron { transition: transform 0.3s ease; }
+    .collapse-chevron.rotated { transform: rotate(180deg); }
+
+    /* ===== NAVIGASI BULAN KALENDER MINI ===== */
+    .cal-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
     }
-    .collapse-chevron.rotated {
-        transform: rotate(180deg);
+    .cal-nav-label {
+        font-size: 14px;
+        font-weight: 700;
+        color: #111827;
+    }
+    .cal-nav-btn {
+        width: 32px; height: 32px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 10px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        color: #4b5563;
+        transition: background .15s ease, border-color .15s ease, color .15s ease;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .cal-nav-btn:hover:not(:disabled) { background: #eef2ff; border-color: #c7d2fe; color: #4f46e5; }
+    .cal-nav-btn:active:not(:disabled) { background: #e0e7ff; }
+    .cal-nav-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    .cal-grid { transition: opacity .15s ease; }
+    .cal-grid.loading { opacity: .45; pointer-events: none; }
+
+    /* ===== MINI CALENDAR ===== */
+    .cal-weekdays {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 3px;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: #9ca3af;
+        margin-bottom: 4px;
+    }
+    .cal-days {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 3px;
+    }
+    .mini-calendar-cell {
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 8px;
+        border: 0;
+        padding: 0;
+        transition: background .15s ease, transform .15s ease;
+        position: relative;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+    @media (min-width: 640px) {
+        .mini-calendar-cell { font-size: 13px; }
+    }
+    .mini-calendar-cell.today { box-shadow: inset 0 0 0 2px #6366f1; }
+    .mini-calendar-cell.booked { background: #ef4444; color: #fff; cursor: pointer; }
+    .mini-calendar-cell.booked:hover { background: #dc2626; }
+    .mini-calendar-cell.booked-partial { background: #f59e0b; color: #fff; cursor: pointer; }
+    .mini-calendar-cell.booked-partial:hover { background: #d97706; }
+    .mini-calendar-cell.available { background: #f3f4f6; color: #374151; cursor: pointer; }
+    .mini-calendar-cell.available:hover { background: #e0e7ff; color: #4338ca; }
+    .mini-calendar-cell.past { color: #d1d5db; background: transparent; cursor: not-allowed; }
+
+    @media (hover: hover) and (pointer: fine) {
+        .mini-calendar-cell:not(.past):hover { transform: scale(1.08); z-index: 2; }
     }
 
-    /* ===== POPUP MOBILE MODAL ===== */
-    @keyframes fadeInOverlay {
-        from { opacity: 0; }
-        to   { opacity: 1; }
+    .cal-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 14px;
+        margin-top: 10px;
+        font-size: 11px;
+        color: #6b7280;
+    }
+    .cal-legend span.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .cal-hint { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 6px; }
+    .cal-hint .only-touch { display: none; }
+    @media (hover: none) {
+        .cal-hint .only-touch { display: inline; }
+        .cal-hint .hidden-touch { display: none; }
     }
 
-    @keyframes modalPop {
-        from { opacity: 0; transform: scale(0.9); }
-        to   { opacity: 1; transform: scale(1); }
+    /* ===== LIST BOOKING BULAN TERPILIH ===== */
+    .cal-list-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(203,213,225,.7); }
+    .cal-list-title {
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+        color: #6b7280; margin-bottom: 8px;
     }
+    .cal-list-count {
+        font-size: 11px; font-weight: 700; color: #4f46e5; background: #eef2ff;
+        padding: 1px 8px; border-radius: 999px;
+    }
+    .cal-list {
+        max-height: 220px; overflow-y: auto; padding-right: 4px;
+        display: flex; flex-direction: column; gap: 8px;
+        scrollbar-width: thin; scrollbar-color: #cbd5e1 #f1f5f9;
+    }
+    .cal-list::-webkit-scrollbar { width: 5px; }
+    .cal-list::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .cal-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .cal-list-item {
+        display: flex; gap: 10px; padding: 10px;
+        background: #fff; border: 1px solid #e0e7ff; border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+    .cal-list-date {
+        flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px;
+        background: #eef2ff; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; line-height: 1.1;
+    }
+    .cal-list-date small { font-size: 10px; font-weight: 700; color: #6366f1; text-transform: uppercase; }
+    .cal-list-date b { font-size: 16px; font-weight: 800; color: #4338ca; }
+    .cal-list-main { min-width: 0; flex: 1; }
+    .cal-list-name { font-size: 13px; font-weight: 700; color: #1f2937; word-break: break-word; }
+    .cal-list-meta { font-size: 12px; color: #6b7280; margin-top: 1px; }
+    .cal-list-desc {
+        font-size: 12px; color: #4b5563; margin-top: 2px; line-height: 1.4;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        word-break: break-word;
+    }
+    .cal-list-desc span { color: #9ca3af; }
+    .cal-empty { font-size: 12px; font-weight: 600; color: #059669; display: flex; align-items: center; gap: 6px; }
+    .cal-error { font-size: 12px; color: #dc2626; text-align: center; margin-top: 8px; }
 
-    .mobile-cal-modal {
-        background: white;
-        border-radius: 16px;
-        padding: 20px;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
-        max-width: 400px;
-        width: 100%;
-        max-height: 80vh;
-        overflow-y: auto;
-        animation: modalPop 0.25s ease-out;
+    /* ===== TOOLTIP DESKTOP (floating, lebih besar) ===== */
+    .cal-tip {
+        position: fixed;
+        z-index: 9999;
+        left: 0; top: 0;
+        width: max-content;
+        min-width: 240px;
+        max-width: min(340px, calc(100vw - 24px));
+        background: #111827;
+        color: #fff;
+        padding: 14px 16px;
+        border-radius: 14px;
+        font-size: 14px;
+        line-height: 1.5;
+        box-shadow: 0 16px 40px rgba(0,0,0,.35);
+        border: 1px solid rgba(255,255,255,.08);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity .15s ease;
     }
+    .cal-tip.show { opacity: 1; }
+    .cal-tip-head { font-weight: 700; font-size: 14px; color: #fbbf24; margin-bottom: 8px; }
+
+    .cal-item { padding: 10px 0; border-top: 1px solid rgba(255,255,255,.14); }
+    .cal-item:first-of-type { border-top: 0; padding-top: 2px; }
+    .cal-item:last-child { padding-bottom: 0; }
+    .cal-item-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .cal-item-name { font-weight: 700; font-size: 15px; word-break: break-word; }
+    .cal-item-badge {
+        flex-shrink: 0; font-size: 12px; font-weight: 700;
+        padding: 3px 10px; border-radius: 999px;
+        background: #4f46e5; color: #fff; white-space: nowrap;
+    }
+    .cal-item-desc { margin-top: 4px; font-size: 14px; color: #d1d5db; word-break: break-word; }
+    .cal-item-desc b { color: #9ca3af; font-weight: 600; }
+
+    /* ===== BOTTOM SHEET HP ===== */
+    .cal-sheet-overlay {
+        position: fixed; inset: 0; z-index: 9999;
+        background: rgba(0,0,0,.5);
+        display: flex; align-items: flex-end; justify-content: center;
+        animation: calFade .2s ease-out;
+    }
+    .cal-sheet {
+        background: #fff;
+        width: 100%; max-width: 520px;
+        max-height: 80vh; overflow-y: auto;
+        border-radius: 22px 22px 0 0;
+        padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+        box-shadow: 0 -10px 40px rgba(0,0,0,.25);
+        animation: calSheetUp .28s cubic-bezier(.2,.8,.2,1);
+    }
+    .cal-sheet-handle { width: 44px; height: 5px; border-radius: 999px; background: #d1d5db; margin: 0 auto 14px; }
+    .cal-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+    .cal-sheet-date { font-size: 18px; font-weight: 700; color: #111827; }
+    .cal-sheet-sub { font-size: 14px; font-weight: 600; margin-top: 2px; }
+    .cal-sheet-close {
+        width: 40px; height: 40px; border-radius: 999px; border: 0;
+        background: #f3f4f6; color: #4b5563; font-size: 26px; line-height: 1;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .cal-sheet-body { padding-top: 6px; }
+    .cal-sheet .cal-item { border-top-color: #f3f4f6; padding: 14px 0; }
+    .cal-sheet .cal-item-name { color: #111827; font-size: 16px; }
+    .cal-sheet .cal-item-desc { color: #4b5563; font-size: 15px; }
+    .cal-sheet .cal-item-desc b { color: #9ca3af; }
+    .cal-sheet-free { display: flex; align-items: center; gap: 8px; padding: 14px 0 4px; color: #059669; font-weight: 700; font-size: 16px; }
+    .cal-sheet-free-sub { color: #6b7280; font-size: 14px; padding-bottom: 6px; }
+    .cal-sheet-cta {
+        display: flex; align-items: center; justify-content: center;
+        width: 100%; margin-top: 12px; padding: 14px; border: 0; border-radius: 12px;
+        background: #4f46e5; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none;
+    }
+    @keyframes calFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes calSheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 </style>
 
 
@@ -408,8 +428,8 @@
 
 
     {{-- DAFTAR AULA --}}
-    <div class="max-w-[1215px] mx-auto px-6 pb-24 pt-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
+    <div class="max-w-[1215px] mx-auto px-4 sm:px-6 pb-24 pt-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 items-start">
 
             @forelse($aulas as $aula)
                 @php
@@ -419,26 +439,23 @@
                     $tanggalTerpakai  = $aula->tanggal_terpakai ?? [];
                     $totalTerpakai    = count($tanggalTerpakai);
 
-                    $bookingMap = $aula->booking_map ?? [];
-
                     $bulanIni   = now()->month;
                     $tahunIni   = now()->year;
-                    $namaBulanMini = [
-                        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
-                        5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
-                        9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des'
-                    ];
-                    $jumlahHari = cal_days_in_month(CAL_GREGORIAN, $bulanIni, $tahunIni);
-                    $hariPertama = date('w', strtotime("$tahunIni-$bulanIni-01"));
                     $today = date('Y-m-d');
-
-                    $bookingList = $aula->booking_list ?? [];
-                    $totalBooking = count($bookingList);
 
                     $bookingHariIni = \App\Models\Booking::where('aula_id', $aula->id)
                         ->whereDate('tanggal_booking', $today)
                         ->whereIn('status', ['pending', 'approved'])
                         ->count();
+
+                    // Data bulan berjalan untuk kalender mini (dirender oleh JS)
+                    $monthData = [
+                        'bulan'    => $bulanIni,
+                        'tahun'    => $tahunIni,
+                        'statuses' => (object) ($aula->date_statuses ?? []),
+                        'bookings' => (object) ($aula->booking_map ?? []),
+                        'terpakai' => $totalTerpakai,
+                    ];
                 @endphp
 
                 {{-- CARD AULA --}}
@@ -446,7 +463,7 @@
                      style="animation-delay: {{ $loop->index * 120 }}ms;">
 
                     {{-- FOTO AULA --}}
-                    <div class="relative h-56 bg-gray-100 overflow-hidden group"
+                    <div class="relative h-52 sm:h-56 bg-gray-100 overflow-hidden group"
                          x-data="{ currentSlide: 0, totalSlides: {{ $totalFoto > 0 ? $totalFoto : 1 }} }">
 
                         <div class="absolute inset-0">
@@ -511,7 +528,6 @@
                         @endif
 
                         @if($totalFoto > 1)
-                            {{-- PREV --}}
                             <button type="button"
                                     @click.stop="currentSlide = (currentSlide - 1 + totalSlides) % totalSlides"
                                     class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition">
@@ -520,7 +536,6 @@
                                 </svg>
                             </button>
 
-                            {{-- NEXT --}}
                             <button type="button"
                                     @click.stop="currentSlide = (currentSlide + 1) % totalSlides"
                                     class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition">
@@ -529,7 +544,6 @@
                                 </svg>
                             </button>
 
-                            {{-- DOT INDICATOR --}}
                             <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">
                                 @for($i = 0; $i < $totalFoto; $i++)
                                     <button type="button"
@@ -543,7 +557,7 @@
 
 
                     {{-- INFORMASI AULA --}}
-                    <div class="p-6">
+                    <div class="p-4 sm:p-6">
                         <h3 class="text-xl font-bold text-gray-900 mb-2">{{ $aula->nama }}</h3>
 
                         {{-- KAPASITAS --}}
@@ -560,10 +574,14 @@
                         </div>
 
                         {{-- ===================================================== --}}
-                        {{-- MINI CALENDAR + LIST BOOKING (COLLAPSIBLE) --}}
+                        {{-- KALENDER MINI + LIST BOOKING (COLLAPSIBLE, GANTI BULAN) --}}
                         {{-- ===================================================== --}}
-                        <div class="mb-4 rounded-xl bg-gradient-to-br from-gray-50 to-slate-50 border border-gray-100 overflow-hidden"
-                             x-data="collapsePanel()">
+                        <div class="aula-cal mb-4 rounded-xl bg-gradient-to-br from-gray-50 to-slate-50 border border-gray-100 overflow-hidden"
+                             x-data="collapsePanel()"
+                             data-aula-id="{{ $aula->id }}"
+                             data-show-url="{{ route('booking.show', $aula->id) }}"
+                             data-active="{{ $aula->status_aktif ? '1' : '0' }}"
+                             data-month="{{ json_encode($monthData) }}">
 
                             {{-- HEADER TOGGLE --}}
                             <button type="button"
@@ -573,21 +591,8 @@
                                     <svg class="w-4 h-4 text-indigo-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                     </svg>
-                                    <span class="text-xs font-bold text-gray-700 uppercase tracking-wide truncate">
-                                        Ketersediaan {{ $namaBulanMini[$bulanIni] }} {{ $tahunIni }}
-                                    </span>
-                                    @php
-                                        if ($totalTerpakai >= 15) {
-                                            $badgeClass = 'text-red-700 bg-red-100';
-                                        } elseif ($totalTerpakai >= 7) {
-                                            $badgeClass = 'text-amber-700 bg-amber-100';
-                                        } else {
-                                            $badgeClass = 'text-emerald-700 bg-emerald-100';
-                                        }
-                                    @endphp
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap {{ $badgeClass }}">
-                                        {{ $totalTerpakai }} terisi
-                                    </span>
+                                    <span data-role="title" class="text-xs font-bold text-gray-700 uppercase tracking-wide truncate">Ketersediaan</span>
+                                    <span data-role="badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap"></span>
                                 </div>
                                 <svg class="collapse-chevron w-4 h-4 text-gray-400 flex-shrink-0"
                                      :class="open ? 'rotated' : ''"
@@ -601,149 +606,45 @@
                                  :class="open ? '' : 'closed'"
                                  x-ref="content"
                                  style="max-height: 2000px;">
-                                {{-- Header hari --}}
-                                <div class="grid grid-cols-7 gap-0.5 text-center text-[9px] font-bold text-gray-400 mb-1">
+
+                                {{-- Navigasi bulan --}}
+                                <div class="cal-nav">
+                                    <button type="button" class="cal-nav-btn" data-dir="-1" aria-label="Bulan sebelumnya">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/>
+                                        </svg>
+                                    </button>
+                                    <span data-role="label" class="cal-nav-label"></span>
+                                    <button type="button" class="cal-nav-btn" data-dir="1" aria-label="Bulan berikutnya">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <div class="cal-weekdays">
                                     <div>M</div><div>S</div><div>S</div><div>R</div><div>K</div><div>J</div><div>S</div>
                                 </div>
 
-                                {{-- Grid tanggal --}}
-                                <div class="grid grid-cols-7 gap-0.5">
-                                    @for($i = 0; $i < $hariPertama; $i++)
-                                        <div></div>
-                                    @endfor
+                                <div class="cal-grid cal-days" data-role="grid"></div>
 
-                                    @for($day = 1; $day <= $jumlahHari; $day++)
-                                        @php
-                                            $dateString = sprintf('%04d-%02d-%02d', $tahunIni, $bulanIni, $day);
-                                            $isToday    = $dateString === $today;
-                                            $dateStatuses = $aula->date_statuses ?? [];
-                                            $dateStatus = $dateStatuses[$dateString] ?? null;
-                                            $isFullBooked = $dateStatus === 'full';
-                                            $isPartialBooked = $dateStatus === 'partial';
-                                            $isBooked   = $isFullBooked || $isPartialBooked;
-                                            $isPast     = $dateString < $today;
-
-                                            $bookingsHariIni = $bookingMap[$dateString] ?? [];
-                                            $jumlahBookingHariIni = count($bookingsHariIni);
-
-                                            $tanggalDisplay = $day . ' ' . $namaBulanMini[$bulanIni] . ' ' . $tahunIni;
-                                        @endphp
-                                        <div class="mini-calendar-cell
-                                            {{ $isPast ? 'past' : '' }}
-                                            {{ !$isPast && $isFullBooked ? 'booked' : '' }}
-                                            {{ !$isPast && $isPartialBooked ? 'booked-partial' : '' }}
-                                            {{ !$isPast && !$isBooked ? 'available' : '' }}
-                                            {{ $isToday ? 'today' : '' }}"
-                                            @if(!$isPast)
-                                                onclick='showCalTooltip(event, "{{ $tanggalDisplay }}", {{ $jumlahBookingHariIni }}, @json($bookingsHariIni))'
-                                            @endif
-                                            >
-                                            {{ $day }}
-
-                                            @if(!$isPast)
-                                                <div class="cal-tooltip">
-                                                    @if($jumlahBookingHariIni > 0)
-                                                        <div class="font-bold text-amber-400 mb-1.5 flex items-center gap-1">
-                                                            <span>📌</span>
-                                                            <span>{{ $jumlahBookingHariIni }} booking — {{ $tanggalDisplay }}</span>
-                                                        </div>
-                                                        @foreach($bookingsHariIni as $b)
-                                                            <div class="mb-1.5 last:mb-0 pb-1.5 last:pb-0 border-b border-white/10 last:border-0">
-                                                                <div class="flex items-center gap-1.5">
-                                                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0"></span>
-                                                                    <span class="text-white font-semibold truncate max-w-[130px]" title="{{ $b['nama'] }}">{{ $b['nama'] }}</span>
-                                                                    <span class="text-gray-500">·</span>
-                                                                    <span class="text-indigo-300 whitespace-nowrap text-[10px]">Sesi {{ $b['sesi'] }}</span>
-                                                                </div>
-                                                                <div class="text-gray-300 text-[10px] leading-snug mt-0.5 pl-3 line-clamp-2" title="{{ $b['keperluan'] }}">
-                                                                    <span class="text-gray-500">Keperluan:</span> {{ $b['keperluan'] }}
-                                                                </div>
-                                                            </div>
-                                                        @endforeach
-                                                    @else
-                                                        <div class="font-bold text-emerald-400 flex items-center gap-1">
-                                                            <span>✓</span>
-                                                            <span>Tersedia — {{ $tanggalDisplay }}</span>
-                                                        </div>
-                                                        <div class="text-gray-400 text-[9px] mt-0.5">Belum ada yang booking</div>
-                                                    @endif
-                                                </div>
-                                            @endif
-                                        </div>
-                                    @endfor
+                                <div class="cal-legend">
+                                    <span><span class="dot" style="background:#ef4444"></span>Penuh</span>
+                                    <span><span class="dot" style="background:#f59e0b"></span>Sebagian</span>
+                                    <span><span class="dot" style="background:#e5e7eb"></span>Tersedia</span>
                                 </div>
+                                <p class="cal-hint">
+                                    <span class="hidden-touch">Arahkan kursor ke tanggal untuk melihat detail.</span>
+                                    <span class="only-touch">Ketuk tanggal untuk melihat detail.</span>
+                                </p>
 
-                                {{-- Legend --}}
-                                <div class="flex items-center justify-center gap-3 mt-2.5 text-[9px] text-gray-500">
-                                    <div class="flex items-center gap-1">
-                                        <span class="w-2 h-2 rounded-sm bg-red-500"></span>
-                                        <span>Terbooking</span>
-                                    </div>
-                                    <div class="flex items-center gap-1">
-                                        <span class="w-2 h-2 rounded-sm bg-gray-200"></span>
-                                        <span>Tersedia</span>
-                                    </div>
-                                </div>
+                                <div data-role="error" class="cal-error" style="display:none"></div>
 
-                                {{-- LIST BOOKING --}}
-                                @if($totalBooking > 0)
-                                    <div class="mt-2.5 pt-2.5 border-t border-gray-200/70">
-                                        <p class="text-[9px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5 flex items-center justify-between">
-                                            <span class="flex items-center gap-1">
-                                                <svg class="w-3 h-3 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                                </svg>
-                                                Booking Terbaru
-                                            </span>
-                                            <span class="text-[9px] font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded-full">
-                                                {{ $totalBooking }}
-                                            </span>
-                                        </p>
-
-                                        <div class="booking-list-scroll space-y-1.5 pr-1">
-                                            @foreach($bookingList as $b)
-                                                <div class="flex items-center gap-2 p-2 rounded-lg bg-white border border-indigo-100 shadow-sm">
-                                                    <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-50 flex flex-col items-center justify-center">
-                                                        <span class="text-[9px] font-bold text-indigo-500 uppercase leading-none">
-                                                            {{ explode(' ', $b['tanggal'])[1] ?? '' }}
-                                                        </span>
-                                                        <span class="text-sm font-extrabold text-indigo-700 leading-tight">
-                                                            {{ explode(' ', $b['tanggal'])[0] ?? '-' }}
-                                                        </span>
-                                                    </div>
-
-                                                    <div class="flex-1 min-w-0">
-                                                        <p class="text-[11px] font-bold text-gray-800 truncate" title="{{ $b['nama'] }}">
-                                                            {{ $b['nama'] }}
-                                                        </p>
-                                                        <p class="text-[10px] text-gray-500 flex items-center gap-1 mt-0.5">
-                                                            <svg class="w-2.5 h-2.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                                            </svg>
-                                                            Sesi {{ $b['sesi'] }}
-                                                        </p>
-                                                        <p class="text-[10px] leading-snug text-gray-600 mt-0.5 truncate" title="{{ $b['keperluan'] }}">
-                                                            <span class="text-gray-400">Keperluan:</span> {{ $b['keperluan'] }}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                @else
-                                    <div class="mt-2.5 pt-2.5 border-t border-gray-200/70">
-                                        <p class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                            </svg>
-                                            Belum ada booking
-                                        </p>
-                                    </div>
-                                @endif
+                                <div class="cal-list-wrap" data-role="listwrap"></div>
                             </div>
                         </div>
 
-                        {{-- BUTTON BOOKING (SELALU DI BAWAH) --}}
+                        {{-- BUTTON BOOKING --}}
                         @if($aula->status_aktif)
                             <a href="{{ route('booking.show', $aula->id) }}"
                                class="booking-btn w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center text-sm font-semibold transition shadow-sm hover:shadow-md relative z-20">
@@ -786,9 +687,12 @@
     </div>
 </div>
 
+{{-- Tooltip floating (desktop hover) --}}
+<div id="cal-tip" class="cal-tip" role="tooltip"></div>
+
 
 {{-- ========================================================= --}}
-{{-- SCRIPT ===== --}}
+{{-- SCRIPT --}}
 {{-- ========================================================= --}}
 <script>
     // ===== COLLAPSE PANEL (Alpine component) =====
@@ -797,129 +701,354 @@
             open: true,
             toggle() {
                 this.open = !this.open;
-
                 const content = this.$refs.content;
                 if (!content) return;
 
                 if (this.open) {
                     content.classList.remove('closed');
-                    content.style.maxHeight = content.scrollHeight + 'px';
+                    content.style.maxHeight = '2000px';
                 } else {
                     content.style.maxHeight = content.scrollHeight + 'px';
-                    content.offsetHeight;
+                    content.offsetHeight; // reflow
                     content.classList.add('closed');
                 }
             }
         }
     }
 
-    // ===== POPUP KALENDER (Mobile Modal) =====
-    window.showCalTooltip = function(event, tanggalDisplay, jumlah, bookings) {
-        event.stopPropagation();
+    (function () {
+        const MONTHS_FULL = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+        const MONTHS_MINI = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+        const TODAY = '{{ date("Y-m-d") }}';
+        const NOW_INDEX = {{ now()->year }} * 12 + {{ now()->month }};
+        const MAX_MONTHS_AHEAD = 12;
 
-        const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-        if (!isTouch) return;
+        const pad = n => String(n).padStart(2, '0');
+        const isTouchDevice = () => window.matchMedia('(hover: none)').matches;
 
-        // Hapus modal lama kalau ada
-        document.querySelectorAll('.mobile-cal-overlay').forEach(el => el.remove());
-
-        // Buat overlay + modal
-        const overlay = document.createElement('div');
-        overlay.className = 'mobile-cal-overlay';
-
-        let bodyHtml = '';
-        if (jumlah > 0) {
-            bodyHtml = `<div class="text-sm font-bold text-amber-600 mb-2 flex items-center gap-1.5">📌 ${jumlah} booking</div>`;
-            bookings.forEach(b => {
-                const keperluan = b.keperluan || '-';
-                bodyHtml += `
-                    <div class="py-2.5 border-b border-gray-100 last:border-0">
-                        <div class="flex items-center gap-2">
-                            <div class="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0"></div>
-                            <span class="text-sm text-gray-800 font-semibold truncate flex-1">${b.nama}</span>
-                            <span class="text-xs text-indigo-600 font-bold whitespace-nowrap">Sesi ${b.sesi}</span>
-                        </div>
-                        <div class="text-xs text-gray-600 mt-1 pl-4 leading-snug">
-                            <span class="text-gray-400">Keperluan:</span> ${keperluan}
-                        </div>
-                    </div>
-                `;
-            });
-        } else {
-            bodyHtml = `
-                <div class="flex items-center gap-2 text-emerald-600 py-2">
-                    <span class="text-lg">✓</span>
-                    <span class="text-sm font-bold">Tersedia</span>
-                </div>
-                <div class="text-xs text-gray-500 mt-1">Belum ada yang booking</div>
-            `;
+        function esc(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
 
-        overlay.innerHTML = `
-            <div class="mobile-cal-modal">
-                <div class="flex items-center justify-between mb-3 pb-3 border-b border-gray-200">
-                    <span class="text-base font-bold text-gray-800">${tanggalDisplay}</span>
-                    <button type="button" class="text-gray-400 hover:text-gray-600 text-2xl leading-none -mt-1" onclick="this.closest('.mobile-cal-overlay').remove()">&times;</button>
-                </div>
-                <div>${bodyHtml}</div>
-            </div>
-        `;
+        const cache = new Map();   // key: aulaId-tahun-bulan
+        const tokens = new Map();  // anti race condition per panel
 
-        overlay.style.cssText = `
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 9999;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            animation: fadeInOverlay 0.2s ease-out;
-        `;
+        // ------------------------------------------------------------
+        // Render panel kalender dari data bulan
+        // ------------------------------------------------------------
+        function renderPanel(panel, data) {
+            panel._data = data;
+            const { bulan, tahun } = data;
+            const statuses = data.statuses || {};
+            const bookings = data.bookings || {};
 
-        document.body.appendChild(overlay);
+            const firstDow = new Date(tahun, bulan - 1, 1).getDay();
+            const totalDays = new Date(tahun, bulan, 0).getDate();
 
-        // Klik overlay untuk tutup
-        overlay.addEventListener('click', function(e) {
-            if (e.target === overlay) overlay.remove();
+            let cells = '';
+            for (let i = 0; i < firstDow; i++) cells += '<div></div>';
+
+            for (let d = 1; d <= totalDays; d++) {
+                const ds = `${tahun}-${pad(bulan)}-${pad(d)}`;
+                const isPast = ds < TODAY;
+                const status = statuses[ds] || 'available';
+                const list = bookings[ds] || [];
+                const label = `${d} ${MONTHS_MINI[bulan - 1]} ${tahun}`;
+
+                let cls = 'available';
+                if (isPast) cls = 'past';
+                else if (status === 'full') cls = 'booked';
+                else if (status === 'partial') cls = 'booked-partial';
+                if (ds === TODAY) cls += ' today';
+
+                cells += `<button type="button" class="mini-calendar-cell ${cls}"
+                            data-date="${ds}" data-status="${status}" data-label="${esc(label)}"
+                            ${isPast ? 'disabled' : `data-info="${esc(JSON.stringify(list))}"`}>${d}</button>`;
+            }
+            panel.querySelector('[data-role="grid"]').innerHTML = cells;
+
+            // Judul, label bulan, badge
+            const mini = `${MONTHS_MINI[bulan - 1]} ${tahun}`;
+            panel.querySelector('[data-role="title"]').textContent = `Ketersediaan ${mini}`;
+            panel.querySelector('[data-role="label"]').textContent = `${MONTHS_FULL[bulan - 1]} ${tahun}`;
+
+            const terpakai = data.terpakai ?? Object.keys(statuses).length;
+            const badge = panel.querySelector('[data-role="badge"]');
+            badge.textContent = `${terpakai} terisi`;
+            badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ' +
+                (terpakai >= 15 ? 'text-red-700 bg-red-100' : terpakai >= 7 ? 'text-amber-700 bg-amber-100' : 'text-emerald-700 bg-emerald-100');
+
+            // Tombol prev / next
+            const idx = tahun * 12 + bulan;
+            const active = panel.dataset.active === '1';
+            panel.querySelector('.cal-nav-btn[data-dir="-1"]').disabled = !active || idx <= NOW_INDEX;
+            panel.querySelector('.cal-nav-btn[data-dir="1"]').disabled = !active || idx >= NOW_INDEX + MAX_MONTHS_AHEAD;
+
+            // List booking
+            const dates = Object.keys(bookings).sort();
+            const items = [];
+            dates.forEach(ds => (bookings[ds] || []).forEach(b => items.push({ ds, ...b })));
+
+            const wrap = panel.querySelector('[data-role="listwrap"]');
+            if (items.length) {
+                wrap.innerHTML = `
+                    <div class="cal-list-title">
+                        <span>Daftar Booking</span>
+                        <span class="cal-list-count">${items.length}</span>
+                    </div>
+                    <div class="cal-list">
+                        ${items.map(b => `
+                            <div class="cal-list-item">
+                                <div class="cal-list-date"><small>${MONTHS_MINI[bulan - 1]}</small><b>${parseInt(b.ds.slice(8), 10)}</b></div>
+                                <div class="cal-list-main">
+                                    <div class="cal-list-name">${esc(b.nama)}</div>
+                                    <div class="cal-list-meta">Sesi ${esc(b.sesi)}</div>
+                                    <div class="cal-list-desc"><span>Keperluan:</span> ${esc(b.keperluan || '-')}</div>
+                                </div>
+                            </div>`).join('')}
+                    </div>`;
+            } else {
+                wrap.innerHTML = `<div class="cal-empty">✓ Belum ada booking bulan ini</div>`;
+            }
+        }
+
+        // ------------------------------------------------------------
+        // Pindah bulan (AJAX, tanpa reload)
+        // ------------------------------------------------------------
+        function showError(panel, msg) {
+            const el = panel.querySelector('[data-role="error"]');
+            el.textContent = msg || '';
+            el.style.display = msg ? 'block' : 'none';
+        }
+
+        function parseMonthFromShowPage(html, bulan, tahun) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const wrapper = doc.getElementById('calendar-wrapper');
+            if (!wrapper) throw new Error('no-calendar');
+
+            const statuses = {};
+            const bookings = {};
+            wrapper.querySelectorAll('.show-cal-cell').forEach(c => {
+                const ds = c.dataset.date;
+                const st = c.dataset.status;
+                if (st && st !== 'available') statuses[ds] = st;
+                let info = [];
+                try { info = JSON.parse(c.dataset.info || '[]') || []; } catch (e) {}
+                if (info.length) bookings[ds] = info;
+            });
+            return { bulan, tahun, statuses, bookings, terpakai: Object.keys(statuses).length };
+        }
+
+        function loadMonth(panel, tahun, bulan) {
+            const aulaId = panel.dataset.aulaId;
+            const key = `${aulaId}-${tahun}-${bulan}`;
+            const grid = panel.querySelector('[data-role="grid"]');
+            showError(panel, '');
+            hideTip();
+
+            if (cache.has(key)) { renderPanel(panel, cache.get(key)); return; }
+
+            const token = (tokens.get(aulaId) || 0) + 1;
+            tokens.set(aulaId, token);
+            grid.classList.add('loading');
+
+            fetch(`${panel.dataset.showUrl}?bulan=${bulan}&tahun=${tahun}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                credentials: 'same-origin'
+            })
+            .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); })
+            .then(html => {
+                if (tokens.get(aulaId) !== token) return;
+                const data = parseMonthFromShowPage(html, bulan, tahun);
+                cache.set(key, data);
+                renderPanel(panel, data);
+            })
+            .catch(() => {
+                if (tokens.get(aulaId) !== token) return;
+                showError(panel, 'Gagal memuat data bulan ini. Coba lagi.');
+            })
+            .finally(() => {
+                if (tokens.get(aulaId) === token) grid.classList.remove('loading');
+            });
+        }
+
+        // ------------------------------------------------------------
+        // Tooltip desktop & bottom sheet HP
+        // ------------------------------------------------------------
+        const tipEl = () => document.getElementById('cal-tip');
+        let tipCell = null;
+
+        function parseInfo(cell) {
+            try { return JSON.parse(cell.dataset.info || '[]') || []; } catch (e) { return []; }
+        }
+
+        function itemsHtml(list) {
+            return list.map(b => `
+                <div class="cal-item">
+                    <div class="cal-item-row">
+                        <span class="cal-item-name">${esc(b.nama)}</span>
+                        <span class="cal-item-badge">Sesi ${esc(b.sesi)}</span>
+                    </div>
+                    <div class="cal-item-desc"><b>Keperluan:</b> ${esc(b.keperluan || '-')}</div>
+                </div>`).join('');
+        }
+
+        function showTip(cell) {
+            const tip = tipEl();
+            if (!tip) return;
+            const list = parseInfo(cell);
+            const label = esc(cell.dataset.label);
+
+            tip.innerHTML = list.length
+                ? `<div class="cal-tip-head">📌 ${list.length} booking · ${label}</div>${itemsHtml(list)}`
+                : `<div class="cal-tip-head" style="color:#34d399">✓ Tersedia · ${label}</div><div style="color:#9ca3af">Belum ada yang booking</div>`;
+
+            tip.style.left = '0px';
+            tip.style.top = '0px';
+            tip.classList.add('show');
+
+            const r = cell.getBoundingClientRect();
+            const t = tip.getBoundingClientRect();
+            let left = r.left + r.width / 2 - t.width / 2;
+            left = Math.max(12, Math.min(left, window.innerWidth - t.width - 12));
+            let top = r.top - t.height - 10;
+            if (top < 12) top = r.bottom + 10;
+
+            tip.style.left = left + 'px';
+            tip.style.top = top + 'px';
+            tipCell = cell;
+        }
+
+        function hideTip() {
+            const tip = tipEl();
+            if (tip) tip.classList.remove('show');
+            tipCell = null;
+        }
+
+        function openSheet(cell, panel) {
+            closeSheet();
+            const list = parseInfo(cell);
+            const full = cell.dataset.status === 'full';
+            const active = panel.dataset.active === '1';
+            const d = panel._data;
+            const cta = active
+                ? `<a class="cal-sheet-cta" href="${esc(panel.dataset.showUrl)}?bulan=${d.bulan}&tahun=${d.tahun}">Lihat Ketersediaan & Booking</a>`
+                : '';
+
+            const sub = list.length
+                ? `<span style="color:${full ? '#dc2626' : '#d97706'}">${list.length} booking${full ? ' · Penuh' : ''}</span>`
+                : `<span style="color:#059669">Tersedia</span>`;
+
+            const body = list.length
+                ? itemsHtml(list)
+                : `<div class="cal-sheet-free">✓ Tanggal ini masih kosong</div><div class="cal-sheet-free-sub">Belum ada yang booking.</div>`;
+
+            const overlay = document.createElement('div');
+            overlay.className = 'cal-sheet-overlay';
+            overlay.innerHTML = `
+                <div class="cal-sheet" role="dialog" aria-modal="true">
+                    <div class="cal-sheet-handle"></div>
+                    <div class="cal-sheet-head">
+                        <div>
+                            <div class="cal-sheet-date">${esc(cell.dataset.label)}</div>
+                            <div class="cal-sheet-sub">${sub}</div>
+                        </div>
+                        <button type="button" class="cal-sheet-close" aria-label="Tutup">&times;</button>
+                    </div>
+                    <div class="cal-sheet-body">${body}</div>
+                    ${cta}
+                </div>`;
+            document.body.appendChild(overlay);
+            document.body.style.overflow = 'hidden';
+
+            overlay.addEventListener('click', e => {
+                if (e.target === overlay || e.target.closest('.cal-sheet-close')) closeSheet();
+            });
+        }
+
+        function closeSheet() {
+            document.querySelectorAll('.cal-sheet-overlay').forEach(el => el.remove());
+            document.body.style.overflow = '';
+        }
+
+        // ------------------------------------------------------------
+        // Event delegation
+        // ------------------------------------------------------------
+        document.addEventListener('click', function (e) {
+            const nav = e.target.closest('.cal-nav-btn');
+            if (nav && !nav.disabled) {
+                const panel = nav.closest('.aula-cal');
+                if (!panel || !panel._data) return;
+                let { bulan, tahun } = panel._data;
+                bulan += parseInt(nav.dataset.dir, 10);
+                if (bulan < 1) { bulan = 12; tahun--; }
+                if (bulan > 12) { bulan = 1; tahun++; }
+                loadMonth(panel, tahun, bulan);
+                return;
+            }
+
+            const cell = e.target.closest('.mini-calendar-cell');
+            if (cell && !cell.disabled && isTouchDevice()) {
+                const panel = cell.closest('.aula-cal');
+                if (panel) openSheet(cell, panel);
+            }
         });
-    };
+
+        document.addEventListener('mouseover', function (e) {
+            if (isTouchDevice()) return;
+            const cell = e.target.closest('.mini-calendar-cell');
+            if (!cell || !cell.dataset.info || cell === tipCell) return;
+            showTip(cell);
+        });
+
+        document.addEventListener('mouseout', function (e) {
+            const cell = e.target.closest('.mini-calendar-cell');
+            if (!cell || cell.contains(e.relatedTarget)) return;
+            hideTip();
+        });
+
+        window.addEventListener('scroll', hideTip, { passive: true });
+        window.addEventListener('resize', hideTip);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+        // ------------------------------------------------------------
+        // Init
+        // ------------------------------------------------------------
+        function init() {
+            document.querySelectorAll('.aula-cal').forEach(panel => {
+                try {
+                    const data = JSON.parse(panel.dataset.month);
+                    cache.set(`${panel.dataset.aulaId}-${data.tahun}-${data.bulan}`, data);
+                    renderPanel(panel, data);
+                } catch (e) { /* abaikan */ }
+            });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+    })();
 
     // ===== RIPPLE EFFECT (hanya di tombol booking) =====
     document.addEventListener('DOMContentLoaded', function () {
-        const buttons = document.querySelectorAll('.booking-btn');
-
-        buttons.forEach(btn => {
+        document.querySelectorAll('.booking-btn').forEach(btn => {
             btn.addEventListener('click', function (e) {
-                createRipple(btn, e);
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                const ripple = document.createElement('span');
+                ripple.classList.add('ripple-effect');
+
+                const size = Math.max(rect.width, rect.height);
+                ripple.style.width = ripple.style.height = size + 'px';
+                ripple.style.left = (x - size / 2) + 'px';
+                ripple.style.top = (y - size / 2) + 'px';
+
+                if (getComputedStyle(btn).position === 'static') btn.style.position = 'relative';
+                btn.style.overflow = 'hidden';
+                btn.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 700);
             });
         });
-
-        function createRipple(container, event) {
-            const rect = container.getBoundingClientRect();
-
-            const x = event.clientX - rect.left;
-            const y = event.clientY - rect.top;
-
-            const ripple = document.createElement('span');
-            ripple.classList.add('ripple-effect');
-
-            const size = Math.max(rect.width, rect.height);
-            ripple.style.width = ripple.style.height = size + 'px';
-            ripple.style.left = (x - size / 2) + 'px';
-            ripple.style.top = (y - size / 2) + 'px';
-
-            if (getComputedStyle(container).position === 'static') {
-                container.style.position = 'relative';
-            }
-            container.style.overflow = 'hidden';
-
-            container.appendChild(ripple);
-
-            setTimeout(() => {
-                ripple.remove();
-            }, 700);
-        }
     });
 </script>
 

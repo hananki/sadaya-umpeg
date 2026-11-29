@@ -61,21 +61,20 @@ class ChatbotController extends Controller
         }
 
         // =====================================================================
-        // [FIX TOTAL] PENCEGAT MANUAL ABSENSI
+        // PENCEGAT MANUAL ABSENSI (dikecualikan jika sedang bahas aula/booking)
         // =====================================================================
-        $isLihatSesi = preg_match('/\b(ada sesi|lihat sesi|liat sesi|sesi apa|sesi hari ini|sesi kemarin|kemarin ada|sesi baru ga|riwayat sesi|riwayat absen|riwayat absensi|absen saya|ga masuk|tidak masuk)\b/iu', $lower) === 1;
+        $isContextAula = preg_match('/\b(aula|booking|boking|wiradadaha|wiratanuningrat|wiratanubaya)\b/iu', $lower) === 1;
+        $isLihatSesi = ! $isContextAula
+            && preg_match('/\b(ada sesi|lihat sesi|liat sesi|sesi apa|sesi hari ini|sesi kemarin|kemarin ada|sesi baru ga|riwayat sesi|riwayat absen|riwayat absensi|absen saya|ga masuk|tidak masuk)\b/iu', $lower) === 1;
 
         if ($isLihatSesi) {
-            // Cek apakah user minta riwayat pribadinya sendiri
             $isRiwayatSaya = preg_match('/\b(riwayat absen|riwayat absensi|absen saya|ga masuk|tidak masuk)\b/iu', $lower) === 1;
 
             if ($isRiwayatSaya) {
-                // Panggil get_absensi_saya (riwayat pribadi)
-                [$result, $summary] = $this->tools->run('get_absensi_saya', [], Auth::user());
+                [, $summary] = $this->tools->run('get_absensi_saya', [], Auth::user());
             } else {
-                // Panggil get_absensi_sesi (lihat daftar sesi)
                 $filterWaktu = str_contains($lower, 'kemarin') ? 'kemarin' : 'hari_ini';
-                [$result, $summary] = $this->tools->run('get_absensi_sesi', ['filter_waktu' => $filterWaktu], Auth::user());
+                [, $summary] = $this->tools->run('get_absensi_sesi', ['filter_waktu' => $filterWaktu], Auth::user());
             }
 
             ChatHistory::log($sessionId, 'assistant', $summary, $userId);
@@ -86,11 +85,10 @@ class ChatbotController extends Controller
             ]);
         }
 
-        // [FIX] PENGAMAN AKSI SISTEM:
+        // PENGAMAN AKSI SISTEM
         if ($this->intent->isActionIntent($lower) || $this->intent->isActionContinuation($sessionId)) {
             $cacheKey = 'chatbot:ans:'.md5(preg_replace('/\s+/u', ' ', $lower));
 
-            // Bungkus hasil Groq dengan cleaner + normalizer
             return $this->groqResponse($message, $lower, $cacheKey, $sessionId, $userId, true);
         }
 
@@ -194,7 +192,6 @@ class ChatbotController extends Controller
         $template = $this->templates->find($request->id);
 
         if ($template) {
-            // Bersihkan reply template juga (jaga-jaga kalau di DB ada **, dll)
             $template['reply'] = $this->cleanReply($template['reply'] ?? '');
 
             return response()->json($template);
@@ -203,9 +200,6 @@ class ChatbotController extends Controller
         return response()->json(['error' => 'Template tidak ditemukan'], 404);
     }
 
-    // =====================================================================
-    // HELPER: Bungkus panggilan Groq + bersihkan jawaban + cache hasil bersih
-    // =====================================================================
     private function groqResponse(
         string $message,
         string $lower,
@@ -216,15 +210,13 @@ class ChatbotController extends Controller
     ) {
         $response = $this->groq->ask($message, $lower, $cacheKey, $sessionId, $userId, $isAction);
 
-        // Kalau response adalah JsonResponse dari GroqChat, ambil isinya
         if ($response instanceof \Illuminate\Http\JsonResponse) {
             $data = $response->getData(true);
 
-            if (!empty($data['reply']) && is_string($data['reply'])) {
-                $data['reply'] = $this->cleanReply($data['reply']);
+            if (! empty($data['reply']) && is_string($data['reply'])) {
+                $data['reply'] = $this->cleanReply($data['reply'], $isAction);
 
-                // Simpan versi bersih ke cache (kecuali kalau ini aksi sistem)
-                if (!$isAction && empty($data['error'])) {
+                if (! $isAction && empty($data['error'])) {
                     Cache::put($cacheKey, $data['reply'], now()->addHours(6));
                 }
             }
@@ -232,59 +224,41 @@ class ChatbotController extends Controller
             return response()->json($data, $response->getStatusCode());
         }
 
-        // Fallback kalau GroqChat mengembalikan tipe lain
         return $response;
     }
 
-    // =====================================================================
-    // HELPER: Bersihkan markdown + rapikan spasi/baris
-    // =====================================================================
-    private function cleanReply(string $text): string
+    private function cleanReply(string $text, bool $isAction = false): string
     {
         if ($text === '') {
             return $text;
         }
 
-        // 1. Hapus bold/italic markdown: **teks**, *teks*, __teks__, _teks_
         $text = preg_replace('/\*\*(.+?)\*\*/s', '$1', $text);
         $text = preg_replace('/\*(.+?)\*/s', '$1', $text);
         $text = preg_replace('/__(.+?)__/s', '$1', $text);
         $text = preg_replace('/(?<!\w)_(.+?)_(?!\w)/s', '$1', $text);
 
-        // 2. Hapus heading markdown: ##, ###, dst di awal baris
         $text = preg_replace('/^#{1,6}\s+/m', '', $text);
-
-        // 3. Hapus garis pemisah: ---, ***, ___
         $text = preg_replace('/^[-*_]{3,}\s*$/m', '', $text);
-
-        // 4. Bullet markdown "* " atau "+ " → ganti jadi "- "
         $text = preg_replace('/^[\*\+]\s+/m', '- ', $text);
 
-        // 5. Hapus code fence & inline code
         $text = preg_replace('/```[\s\S]*?```/', '', $text);
         $text = preg_replace('/`([^`]+)`/', '$1', $text);
-
-        // 6. Hapus link markdown [teks](url) → teks
         $text = preg_replace('/\[([^\]]+)\]\([^\)]+\)/', '$1', $text);
 
-        // 7. Hapus karakter formatting sisa
         $text = str_replace(['**', '__', '~~'], '', $text);
-
-        // 8. Normalisasi banyak newline beruntun → maksimal 2
         $text = preg_replace('/\n{3,}/', "\n\n", $text);
-
-        // 9. Rapikan spasi ganda (kecuali newline)
         $text = preg_replace('/[ \t]{2,}/', ' ', $text);
 
-        // 10. Batasi panjang maksimal ~600 karakter (biar tidak jadi essay)
-        if (mb_strlen($text) > 600) {
-            $text = mb_substr($text, 0, 600);
-            // Potong di kata terakhir biar tidak kepotong tengah kata
+        // Untuk aksi sistem (preview batch absensi / daftar aula), beri batas lebih longgar agar tidak terpotong
+        $maxLen = $isAction ? 1500 : 600;
+        if (mb_strlen($text) > $maxLen) {
+            $text = mb_substr($text, 0, $maxLen);
             $lastSpace = mb_strrpos($text, ' ');
-            if ($lastSpace !== false && $lastSpace > 500) {
+            if ($lastSpace !== false && $lastSpace > ($maxLen - 100)) {
                 $text = mb_substr($text, 0, $lastSpace);
             }
-            $text = rtrim($text, " \t\n.,;:") . '…';
+            $text = rtrim($text, " \t\n.,;:").'…';
         }
 
         return trim($text);

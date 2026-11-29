@@ -82,27 +82,25 @@
     .stat-card-persen  { background: linear-gradient(135deg,#3b82f6,#2563eb); box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4); }
     .stat-card-bulan   { background: linear-gradient(135deg,#14b8a6,#0d9488); box-shadow: 0 10px 25px -5px rgba(20, 184, 166, 0.4); }
 
-    /* ===== TOMBOL SCAN (PULSE EFFECT) ===== */
-    @keyframes pulse-ring {
-        0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
-        70% { box-shadow: 0 0 0 15px rgba(250, 204, 21, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
-    }
+    /* ===== TOMBOL SCAN (GLASSMORPHISM STYLE) ===== */
     .bapelit-hero a.btn-scan-absensi {
-        background-image: linear-gradient(135deg, #facc15 0%, #eab308 100%);
-        color: #1e3a8a;
+        background-color: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: #ffffff;
         text-decoration: none;
-        border: none;
-        animation: pulse-ring 2s infinite;
         transition: all 0.3s ease;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
     }
     .bapelit-hero a.btn-scan-absensi:hover {
-        background-image: linear-gradient(135deg, #fde047 0%, #facc15 100%);
-        transform: translateY(-2px) scale(1.03);
-        box-shadow: 0 15px 30px -5px rgba(250, 204, 21, 0.5);
-        animation: none;
+        background-color: rgba(255, 255, 255, 0.25);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+        border-color: rgba(255, 255, 255, 0.5);
     }
-    .bapelit-hero a.btn-scan-absensi svg { stroke: #1e3a8a; }
+    .bapelit-hero a.btn-scan-absensi svg { 
+        stroke: #ffffff; 
+    }
 
     /* ===== KALENDER ===== */
     .kalender-cell {
@@ -151,11 +149,11 @@
     /* ===== RESPONSIVE KALENDER (HP) ===== */
     @media (max-width: 768px) {
         .kalender-cell {
-            min-height: 85px; /* Dikecilkan dari 120px */
+            min-height: 85px;
             padding: 4px !important;
         }
         .kalender-header-hari, .kalender-header-weekend {
-            font-size: 9px !important; /* Huruf header lebih kecil */
+            font-size: 9px !important;
             padding: 8px 2px !important;
             letter-spacing: 0.02em !important;
         }
@@ -163,7 +161,7 @@
             font-size: 9px !important;
         }
         .badge-absensi-nama {
-            display: none !important; /* Sembunyikan nama sesi di HP */
+            display: none !important;
         }
     }
 </style>
@@ -607,17 +605,13 @@ function presensiApp() {
         showModal: false,
         selectedAbsen: null,
 
-        // [FIX] Ubah logika openModal agar format tanggal otomatis rapi
         openModal(data) {
-            // 1. Olah Tanggal: Jika dari kalender (tgl) formatnya Y-m-d. Jika dari tabel, sudah rapi.
             let tglTampil = data.tanggal_fmt || data.tgl || '-';
             if (!data.tanggal_fmt && data.tgl) {
-                // Ubah YYYY-MM-DD jadi DD MMM YYYY (contoh: 2026-10-07 -> 07 Okt 2026)
                 const d = new Date(data.tgl);
                 tglTampil = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
             }
 
-            // 2. Olah Waktu: Pastikan waktu tidak undefined
             let waktuTampil = data.waktu ? data.waktu + ' WIB' : '-';
 
             this.selectedAbsen = {
@@ -673,4 +667,3 @@ function presensiApp() {
     };
 }
 </script>
-@endpush

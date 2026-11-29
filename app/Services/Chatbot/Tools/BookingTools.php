@@ -6,6 +6,8 @@ use App\Http\Controllers\BookingController;
 use App\Models\Aula;
 use App\Models\Booking;
 use App\Services\Chatbot\Support\DateParser;
+use Carbon\CarbonInterface;
+use DateTimeInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -41,12 +43,12 @@ class BookingTools implements ToolGroup
                 'type' => 'function',
                 'function' => [
                     'name' => 'check_booking_availability',
-                    'description' => 'Cek apakah aula tersedia pada tanggal dan sesi tertentu',
+                    'description' => 'Cek ketersediaan SATU aula spesifik pada tanggal dan sesi tertentu. JANGAN panggil tool ini jika user belum menyebut nama aula spesifik (gunakan list_available_aulas) atau belum menyebut tanggal. JANGAN panggil lagi jika user baru saja menjawab "ya"/"oke" untuk konfirmasi booking.',
                     'parameters' => [
                         'type' => 'object',
                         'properties' => [
                             'aula_id' => ['type' => 'integer', 'description' => 'ID Aula (lihat DATA AULA di knowledge base)'],
-                            'tanggal_booking' => ['type' => 'string', 'description' => 'Format YYYY-MM-DD'],
+                            'tanggal_booking' => ['type' => 'string', 'description' => 'Format YYYY-MM-DD (wajib dari input user atau history booking aktif)'],
                             'sesi_waktu' => ['type' => 'string', 'enum' => ['pagi', 'siang', 'seharian']],
                         ],
                         'required' => ['aula_id', 'tanggal_booking', 'sesi_waktu'],
@@ -57,7 +59,7 @@ class BookingTools implements ToolGroup
                 'type' => 'function',
                 'function' => [
                     'name' => 'create_booking',
-                    'description' => 'Buat booking aula baru. HANYA panggil setelah user mengonfirmasi ketersediaan.',
+                    'description' => 'Buat booking aula baru. WAJIB langsung dipanggil saat user menjawab "ya"/"oke"/"lanjut" setelah melihat format Konfirmasi booking. Jangan cek ketersediaan lagi.',
                     'parameters' => [
                         'type' => 'object',
                         'properties' => [
@@ -77,7 +79,7 @@ class BookingTools implements ToolGroup
                 'type' => 'function',
                 'function' => [
                     'name' => 'list_available_aulas',
-                    'description' => 'Lihat SEMUA aula yang kosong pada tanggal tertentu (atau besok).',
+                    'description' => 'Lihat status ketersediaan SEMUA aula (pagi, siang, seharian) pada tanggal tertentu. Gunakan ini jika user menanyakan aula yang kosong/ready tanpa menyebut nama aula spesifik.',
                     'parameters' => [
                         'type' => 'object',
                         'properties' => [
@@ -101,6 +103,8 @@ class BookingTools implements ToolGroup
 
     public function run(string $name, array &$arguments, Authenticatable $user): string
     {
+        $arguments = $this->sanitizeArguments($arguments);
+
         try {
             return match ($name) {
                 'check_booking_availability' => $this->checkAvailability($arguments, $user),
@@ -113,7 +117,7 @@ class BookingTools implements ToolGroup
             Log::error('[BookingTools] Exception', [
                 'tool' => $name,
                 'message' => $e->getMessage(),
-                'arguments' => $arguments,
+                'arguments' => $this->safeLogArgs($arguments),
             ]);
             return $this->fail('Terjadi kesalahan sistem: '.$e->getMessage());
         }
@@ -121,8 +125,6 @@ class BookingTools implements ToolGroup
 
     public function describe(string $name, array $arguments, string $result): string
     {
-        // [FIX] Cukup return string aslinya. Jangan ditambahi teks apapun.
-        // PromptBuilder (followUp) yang akan merangkai ini jadi kalimat konfirmasi yang rapi.
         return $result;
     }
 
@@ -148,12 +150,46 @@ class BookingTools implements ToolGroup
         [$controller, $method] = $this->availabilityMethod();
         $available = $method->invoke($controller, $request);
 
-        // [FIX] Super singkat biar ga buang token & ga bikin AI ngulang-ngulang.
+        $aula = Aula::find($arguments['aula_id']);
+        $aulaName = $aula ? "{$aula->nama} (ID {$aula->id})" : "ID {$arguments['aula_id']}";
+        $date = $this->dates->parse($arguments['tanggal_booking']);
+        $dateLabel = $date ? $this->dates->formatIndo($date) : $arguments['tanggal_booking'];
+
         if ($available) {
-            return $this->ok('Tersedia');
+            return json_encode([
+                'success' => true,
+                'available' => true,
+                'aula' => $aula?->nama ?? "Aula ID {$arguments['aula_id']}",
+                'aula_id' => (int) $arguments['aula_id'],
+                'tanggal' => $arguments['tanggal_booking'],
+                'tanggal_label' => $dateLabel,
+                'sesi' => $arguments['sesi_waktu'],
+                'message' => "TERSEDIA: {$aulaName} pada {$dateLabel} ({$arguments['tanggal_booking']}) sesi {$arguments['sesi_waktu']}.",
+            ], JSON_UNESCAPED_UNICODE);
         }
 
-        return $this->fail('Sudah dibooking pada waktu tersebut.');
+        // Cek sesi lain yang masih kosong pada aula & tanggal yang sama sebagai saran alternatif
+        $freeOtherSessions = [];
+        foreach (['pagi', 'siang', 'seharian'] as $s) {
+            if ($s === $arguments['sesi_waktu']) {
+                continue;
+            }
+            $altReq = $this->support->makeRequest([
+                'aula_id' => $arguments['aula_id'],
+                'tanggal_booking' => $arguments['tanggal_booking'],
+                'sesi_waktu' => $s,
+            ], $user);
+
+            if ($method->invoke($controller, $altReq)) {
+                $freeOtherSessions[] = $s;
+            }
+        }
+
+        $altNote = $freeOtherSessions !== []
+            ? ' Sesi yang masih tersedia di aula ini pada tanggal tersebut: '.implode(', ', $freeOtherSessions).'.'
+            : ' Semua sesi di aula ini pada tanggal tersebut sudah penuh.';
+
+        return $this->fail("{$aulaName} sudah dibooking pada {$dateLabel} sesi {$arguments['sesi_waktu']}.{$altNote}");
     }
 
     private function listAvailable(array &$arguments, Authenticatable $user): string
@@ -170,21 +206,27 @@ class BookingTools implements ToolGroup
         }
     }
 
+    /**
+     * Membuat booking dengan verifikasi database langsung.
+     * Tidak mengandalkan session flash yang tidak tersedia saat dipanggil via AI.
+     */
     private function createBooking(array &$arguments, Authenticatable $user): string
     {
         if ($dateError = $this->dates->resolveBookingDate($arguments)) {
             return $this->fail($dateError);
         }
 
-        // Pre-validasi field wajib sebelum sentuh DB
         $requiredFields = ['aula_id', 'tanggal_booking', 'nama_penanggung_jawab', 'keperluan', 'jumlah_peserta', 'sesi_waktu'];
         foreach ($requiredFields as $field) {
-            if (empty($arguments[$field])) {
+            if (! isset($arguments[$field]) || $arguments[$field] === '' || $arguments[$field] === null) {
                 return $this->fail("Data {$field} belum lengkap. Mohon lengkapi dulu.");
             }
         }
 
-        // Cek ketersediaan dulu sebelum create (supaya tidak error di tengah jalan)
+        $arguments['aula_id'] = (int) $arguments['aula_id'];
+        $arguments['jumlah_peserta'] = (int) $arguments['jumlah_peserta'];
+
+        // Cek ketersediaan dulu sebelum create
         try {
             [$controller, $method] = $this->availabilityMethod();
             $availReq = $this->support->makeRequest([
@@ -194,32 +236,37 @@ class BookingTools implements ToolGroup
             ], $user);
 
             if (! $method->invoke($controller, $availReq)) {
-                return $this->fail('Gagal: Aula sudah dibooking pada sesi tersebut. Silakan pilih waktu lain.');
+                return $this->fail('Aula sudah dibooking pada sesi tersebut. Silakan pilih waktu lain.');
             }
         } catch (Throwable $e) {
             Log::warning('[BookingTools] Pre-check availability gagal', ['message' => $e->getMessage()]);
         }
 
         try {
+            $startedAt = now();
+
             $request = $this->support->makeRequest($arguments, $user);
             $request->merge(['user_id' => $user->getAuthIdentifier()]);
 
             $response = (new BookingController())->store($request);
 
+            // Handle RedirectResponse -> verifikasi langsung ke database
             if ($response instanceof \Illuminate\Http\RedirectResponse) {
-                $errors = session()->pull('errors');
-                if ($errors && $errors->any()) {
+                $booking = $this->findRecentBooking($user, $arguments, $startedAt);
+
+                if ($booking) {
+                    return $this->ok('Booking berhasil dibuat! Status saat ini Pending, menunggu persetujuan admin.');
+                }
+
+                $errors = session()->get('errors');
+                if ($errors && method_exists($errors, 'any') && $errors->any()) {
                     return $this->fail('Booking gagal: '.implode(', ', $errors->all()));
                 }
 
-                $status = session()->pull('status');
-                $success = session()->pull('success');
-
-                if ($success || $status) {
-                    return $this->ok((string) ($success ?? $status ?? 'Booking berhasil dibuat. Status saat ini Pending, menunggu persetujuan admin.'));
-                }
+                return $this->fail('Booking gagal diproses. Pastikan semua data sudah benar.');
             }
 
+            // Handle JsonResponse
             if ($response instanceof \Illuminate\Http\JsonResponse) {
                 $data = $response->getData(true);
                 if ($response->getStatusCode() >= 400 || (isset($data['success']) && $data['success'] === false)) {
@@ -228,20 +275,19 @@ class BookingTools implements ToolGroup
                 return $this->ok($data['message'] ?? 'Booking berhasil dibuat. Status saat ini Pending, menunggu persetujuan admin.');
             }
 
-            $summary = $this->support->summarize($response, 'Booking berhasil dibuat. Status saat ini Pending, menunggu persetujuan admin.');
-
-            $lower = mb_strtolower($summary);
-            if (str_contains($lower, 'gagal') || str_contains($lower, 'error') || str_contains($lower, 'tidak valid')) {
-                return $this->fail($summary);
+            // Fallback: cek DB dulu sebelum menyimpulkan
+            if ($this->findRecentBooking($user, $arguments, $startedAt)) {
+                return $this->ok('Booking berhasil dibuat! Status saat ini Pending, menunggu persetujuan admin.');
             }
 
-            return $this->ok($summary);
+            return $this->ok('Booking berhasil diproses. Silakan cek riwayat booking Anda.');
+
         } catch (ValidationException $e) {
             return $this->fail('Data booking tidak valid: '.implode(', ', $e->validator->errors()->all()));
         } catch (Throwable $e) {
             Log::error('[BookingTools] create_booking exception', [
                 'message' => $e->getMessage(),
-                'arguments' => $arguments,
+                'arguments' => $this->safeLogArgs($arguments),
             ]);
             return $this->fail('Booking gagal: '.$e->getMessage());
         }
@@ -261,10 +307,81 @@ class BookingTools implements ToolGroup
 
         $lines = $bookings->map(fn ($b) => '- '.($b->aula?->nama ?? 'Aula tidak ditemukan')." pada {$b->tanggal_booking} ({$b->status})")->implode("\n");
 
-        return $this->ok("Berikut 5 riwayat booking terakhir Anda:\n" . $lines);
+        return $this->ok("Berikut 5 riwayat booking terakhir Anda:\n".$lines);
     }
 
     // ── Helper ──────────────────────────────────────────────────────
+
+    private function findRecentBooking(Authenticatable $user, array $arguments, CarbonInterface $startedAt): ?Booking
+    {
+        try {
+            return Booking::where('user_id', $user->getAuthIdentifier())
+                ->where('aula_id', $arguments['aula_id'])
+                ->whereDate('tanggal_booking', $arguments['tanggal_booking'])
+                ->where('sesi_waktu', $arguments['sesi_waktu'])
+                ->where('created_at', '>=', $startedAt->copy()->subSeconds(60))
+                ->orderBy('created_at', 'desc')
+                ->first();
+        } catch (Throwable $e) {
+            Log::warning('[BookingTools] Verifikasi booking gagal', ['message' => $e->getMessage()]);
+            return null;
+        }
+    }
+
+    private function sanitizeArguments(array $arguments): array
+    {
+        $clean = [];
+
+        foreach ($arguments as $key => $value) {
+            if (is_object($value)) {
+                if ($value instanceof \__PHP_Incomplete_Class) {
+                    Log::warning('[BookingTools] Argumen objek rusak diabaikan', ['field' => $key]);
+                    continue;
+                }
+
+                if ($value instanceof DateTimeInterface) {
+                    $clean[$key] = $value->format('Y-m-d');
+                    continue;
+                }
+
+                if (method_exists($value, '__toString')) {
+                    try {
+                        $clean[$key] = (string) $value;
+                    } catch (Throwable $e) {
+                        continue;
+                    }
+                    continue;
+                }
+
+                continue;
+            }
+
+            if (is_array($value)) {
+                $clean[$key] = $this->sanitizeArguments($value);
+                continue;
+            }
+
+            if (is_string($value) && (str_contains($value, '__PHP_Incomplete_Class') || preg_match('/O:\d+:"/', $value) === 1)) {
+                Log::warning('[BookingTools] Argumen string korup diabaikan', ['field' => $key]);
+                continue;
+            }
+
+            $clean[$key] = $value;
+        }
+
+        return $clean;
+    }
+
+    private function safeLogArgs(array $arguments): array
+    {
+        try {
+            $safe = $this->sanitizeArguments($arguments);
+            json_encode($safe);
+            return $safe;
+        } catch (Throwable $e) {
+            return ['unserializable' => true];
+        }
+    }
 
     private function availabilityMethod(): array
     {
@@ -277,21 +394,25 @@ class BookingTools implements ToolGroup
 
     private function listAvailableAulas(Authenticatable $user, string $tanggal, ?string $sesi): string
     {
-        $aulas = Aula::all(['id', 'nama', 'lokasi']);
+        $aulas = Aula::orderBy('id')->get(['id', 'nama', 'lokasi']);
 
         if ($aulas->isEmpty()) {
             return $this->fail('Belum ada data aula di database.');
         }
 
-        $bookingController = new BookingController();
-        $method = (new \ReflectionClass($bookingController))->getMethod('isAvailable');
-        $method->setAccessible(true);
+        [$bookingController, $method] = $this->availabilityMethod();
 
-        $sesiList = in_array($sesi, ['pagi', 'siang', 'seharian'], true) ? [$sesi] : ['pagi', 'siang', 'seharian'];
+        $sesiList = in_array($sesi, ['pagi', 'siang', 'seharian'], true)
+            ? [$sesi]
+            : ['pagi', 'siang', 'seharian'];
 
         $lines = [];
+        $anyFree = false;
+
         foreach ($aulas as $aula) {
             $free = [];
+            $booked = [];
+
             foreach ($sesiList as $s) {
                 $request = $this->support->makeRequest([
                     'aula_id' => $aula->id,
@@ -301,11 +422,21 @@ class BookingTools implements ToolGroup
 
                 if ($method->invoke($bookingController, $request)) {
                     $free[] = $s;
+                } else {
+                    $booked[] = $s;
                 }
             }
 
             if ($free !== []) {
-                $lines[] = "- {$aula->nama} (ID {$aula->id}): kosong sesi ".implode(', ', $free);
+                $anyFree = true;
+                $bookedDisplay = array_filter($booked, fn ($b) => $b !== 'seharian');
+                $noteBooked = (! empty($bookedDisplay) && count($sesiList) > 1)
+                    ? ' (sudah terisi: '.implode(', ', $bookedDisplay).')'
+                    : '';
+
+                $lines[] = "- {$aula->nama} (ID {$aula->id}): ready sesi ".implode(', ', $free).$noteBooked;
+            } else {
+                $lines[] = "- {$aula->nama} (ID {$aula->id}): penuh";
             }
         }
 
@@ -313,11 +444,11 @@ class BookingTools implements ToolGroup
         $label = $date ? $this->dates->formatIndo($date) : $tanggal;
         $sesiLabel = count($sesiList) === 1 ? " sesi {$sesiList[0]}" : '';
 
-        if ($lines === []) {
-            return $this->fail("Tidak ada aula yang kosong pada {$label}{$sesiLabel}. Semua aula sudah dibooking.");
+        if (! $anyFree) {
+            return $this->fail("Semua aula sudah dibooking pada {$label}{$sesiLabel}.");
         }
 
-        return $this->ok('Ada '.count($lines)." aula yang kosong pada {$label}{$sesiLabel}:\n".implode("\n", $lines));
+        return $this->ok("Status ketersediaan aula pada {$label}{$sesiLabel}:\n".implode("\n", $lines));
     }
 
     private function ok(string $message): string

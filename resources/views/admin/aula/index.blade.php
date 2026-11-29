@@ -108,7 +108,7 @@
         <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Pilih Aula</p>
         <div class="flex items-center gap-2 overflow-x-auto pb-2">
             @forelse($aulas as $index => $item)
-                <button @click="activeTab = {{ $index }}"
+                <button type="button" @click="activeTab = {{ $index }}"
                     :class="activeTab === {{ $index }} ? 'tab-aula-active' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300'"
                     class="tab-aula px-5 py-2.5 rounded-xl border-2 text-sm font-semibold whitespace-nowrap focus:outline-none">
                     <span class="inline-flex items-center gap-2">
@@ -301,7 +301,7 @@
                        class="px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition">
                         Batal
                     </a>
-                    <button type="button" @click="confirmDelete({{ $item->id }}, '{{ $item->nama }}')"
+                    <button type="button" @click="confirmDelete({{ $item->id }}, @js($item->nama))"
                         class="px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition">
                         Hapus
                     </button>
@@ -349,6 +349,23 @@
     function aulaManager() {
         return {
             activeTab: 0,
+
+            init() {
+                // Pulihkan tab terakhir yang dibuka (setelah simpan / hapus foto / reload)
+                try {
+                    const saved = parseInt(sessionStorage.getItem('aulaActiveTab'), 10);
+                    const total = document.querySelectorAll('.tab-aula').length;
+                    if (!isNaN(saved) && saved >= 0 && saved < total) {
+                        this.activeTab = saved;
+                    }
+                } catch (e) {}
+
+                // Simpan setiap kali tab berganti
+                this.$watch('activeTab', (value) => {
+                    try { sessionStorage.setItem('aulaActiveTab', value); } catch (e) {}
+                });
+            },
+
             confirmDelete(id, name) {
                 Swal.fire({
                     title: 'Hapus Aula?',
@@ -361,6 +378,8 @@
                     cancelButtonText: 'Batal'
                 }).then((result) => {
                     if (result.isConfirmed) {
+                        // Aula dihapus, urutan tab bergeser -> reset ke tab pertama
+                        try { sessionStorage.removeItem('aulaActiveTab'); } catch (e) {}
                         const form = document.getElementById('delete-form');
                         form.action = `/admin/aula/${id}`;
                         form.submit();
@@ -558,4 +577,4 @@
         });
     });
 </script>
-@endsection 
+@endsection

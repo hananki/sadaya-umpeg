@@ -35,7 +35,7 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                 </svg>
-                Hapus Terpilih (<span id="selected-count">0</span>)
+                <span id="bulk-delete-label">Hapus Terpilih</span> (<span id="selected-count">0</span>)
             </button>
 
             <a href="{{ route('admin.absensi.create') }}"
@@ -96,19 +96,31 @@
 
     <!-- Bulk Action Toolbar (Checkbox Master) -->
     @if($sesiList->count() > 0)
-    <div class="mb-4 flex items-center justify-between bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
-        <div class="flex items-center gap-3">
-            <input type="checkbox" 
-                   id="check-all" 
-                   class="w-5 h-5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500 cursor-pointer"
-                   onchange="toggleCheckAll(this)">
-            <label for="check-all" class="text-sm font-semibold text-gray-700 cursor-pointer select-none">
-                Pilih Semua Sesi di Halaman Ini
-            </label>
+    <div class="mb-4 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="flex items-center justify-between p-3 flex-wrap gap-2">
+            <div class="flex items-center gap-3">
+                <input type="checkbox" 
+                       id="check-all" 
+                       class="w-5 h-5 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500 cursor-pointer"
+                       onchange="toggleCheckAll(this)">
+                <label for="check-all" class="text-sm font-semibold text-gray-700 cursor-pointer select-none">
+                    Pilih Semua Sesi
+                </label>
+            </div>
+            <span class="text-xs text-gray-500">
+                Centang sesi yang ingin dihapus, lalu klik tombol <strong>Hapus</strong> di atas.
+            </span>
         </div>
-        <span class="text-xs text-gray-500">
-            Centang sesi yang ingin dihapus, lalu klik tombol <strong>Hapus Terpilih</strong> di atas.
-        </span>
+
+        <!-- Banner: pilih semua sesi di seluruh halaman -->
+        <div id="select-all-banner" class="hidden items-center justify-center gap-2 px-4 py-2.5 bg-indigo-50 border-t border-indigo-100 text-sm text-indigo-800 flex-wrap text-center">
+            <span id="select-all-banner-text"></span>
+            <button type="button"
+                    id="select-all-banner-btn"
+                    onclick="toggleSelectAllMode()"
+                    class="font-bold text-indigo-700 underline hover:text-indigo-900">
+            </button>
+        </div>
     </div>
     @endif
 
@@ -454,6 +466,13 @@
     // --- Logic Bulk Delete (untuk daftar sesi utama) ---
     let selectedIds = new Set();
 
+    // Mode "pilih semua sesi di seluruh halaman" (sesuai filter & pencarian aktif)
+    let selectAllMode = false;
+    const TOTAL_SESI  = {{ $sesiList->total() }};
+    const PAGE_COUNT  = {{ $sesiList->count() }};
+    const CURRENT_FILTER = @js($filter);
+    const CURRENT_SEARCH = @js($search);
+
     function updateSelectedCount() {
         const checkboxes = document.querySelectorAll('.sesi-checkbox:checked');
         selectedIds.clear();
@@ -462,17 +481,71 @@
             selectedIds.add(cb.value);
         });
 
-        const count = selectedIds.size;
+        const allCheckboxes = document.querySelectorAll('.sesi-checkbox');
+        const allCheckedOnPage = allCheckboxes.length > 0 && checkboxes.length === allCheckboxes.length;
+
+        // Kalau ada yang di-uncheck, mode "semua halaman" otomatis batal
+        if (!allCheckedOnPage) {
+            selectAllMode = false;
+        }
+
+        // Sinkronkan checkbox master
+        const master = document.getElementById('check-all');
+        if (master) master.checked = allCheckedOnPage;
+
+        const pageCount = selectedIds.size;
+        const count = selectAllMode ? TOTAL_SESI : pageCount;
         const btn = document.getElementById('btn-bulk-delete');
         const countSpan = document.getElementById('selected-count');
+        const label = document.getElementById('bulk-delete-label');
         
         countSpan.textContent = count;
+        if (label) label.textContent = selectAllMode ? 'Hapus Semua' : 'Hapus Terpilih';
         
-        if (count > 0) {
+        if (pageCount > 0) {
             btn.style.display = 'inline-flex';
         } else {
             btn.style.display = 'none';
         }
+
+        updateSelectAllBanner(allCheckedOnPage);
+    }
+
+    function updateSelectAllBanner(allCheckedOnPage) {
+        const banner = document.getElementById('select-all-banner');
+        if (!banner) return;
+
+        const text = document.getElementById('select-all-banner-text');
+        const btn  = document.getElementById('select-all-banner-btn');
+
+        // Banner hanya muncul kalau semua sesi di halaman ini dicentang
+        // dan masih ada sesi di halaman lain
+        if (allCheckedOnPage && TOTAL_SESI > PAGE_COUNT) {
+            banner.classList.remove('hidden');
+            banner.classList.add('flex');
+
+            if (selectAllMode) {
+                text.textContent = `Semua ${TOTAL_SESI} sesi dipilih.`;
+                btn.textContent = 'Batalkan pilihan';
+            } else {
+                text.textContent = `${PAGE_COUNT} sesi di halaman ini dipilih.`;
+                btn.textContent = `Pilih semua ${TOTAL_SESI} sesi`;
+            }
+        } else {
+            banner.classList.add('hidden');
+            banner.classList.remove('flex');
+        }
+    }
+
+    function toggleSelectAllMode() {
+        if (selectAllMode) {
+            // Batalkan semua pilihan
+            selectAllMode = false;
+            document.querySelectorAll('.sesi-checkbox').forEach(cb => cb.checked = false);
+        } else {
+            selectAllMode = true;
+        }
+        updateSelectedCount();
     }
 
     function toggleCheckAll(source) {
@@ -480,20 +553,27 @@
         checkboxes.forEach(cb => {
             cb.checked = source.checked;
         });
+        if (!source.checked) selectAllMode = false;
         updateSelectedCount();
     }
 
     function confirmBulkDelete() {
         if (selectedIds.size === 0) return;
 
+        const jumlah = selectAllMode ? TOTAL_SESI : selectedIds.size;
+        const judul  = selectAllMode ? 'Hapus Semua Sesi?' : 'Hapus Sesi Terpilih?';
+        const info   = selectAllMode
+            ? `Anda akan menghapus <strong>SEMUA ${jumlah} sesi</strong> (di seluruh halaman) secara permanen.`
+            : `Anda akan menghapus <strong>${jumlah} sesi</strong> secara permanen.`;
+
         Swal.fire({
-            title: 'Hapus Sesi Terpilih?',
-            html: `Anda akan menghapus <strong>${selectedIds.size} sesi</strong> secara permanen.<br><span class="text-sm text-gray-500">Tindakan ini tidak dapat dibatalkan.</span>`,
+            title: judul,
+            html: `${info}<br><span class="text-sm text-gray-500">Semua data absensi di dalamnya juga akan terhapus. Tindakan ini tidak dapat dibatalkan.</span>`,
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#dc2626',
             cancelButtonColor: '#6b7280',
-            confirmButtonText: 'Ya, Hapus Semua!',
+            confirmButtonText: selectAllMode ? 'Ya, Hapus Semua!' : 'Ya, Hapus Semua!',
             cancelButtonText: 'Batal',
             reverseButtons: true
         }).then((result) => {
@@ -509,16 +589,32 @@
                     }
                 });
 
+                // --- PERBAIKAN: Gunakan FormData ---
+                const formData = new FormData();
+                if (selectAllMode) {
+                    formData.append('select_all', '1');
+                    formData.append('filter', CURRENT_FILTER);
+                    if (CURRENT_SEARCH) formData.append('search', CURRENT_SEARCH);
+                } else {
+                    ids.forEach(id => formData.append('ids[]', id));
+                }
+                formData.append('_token', '{{ csrf_token() }}');
+
                 fetch('{{ route("admin.absensi.bulk-destroy") }}', {
-                    method: 'POST',
+                    method: 'POST', // Gunakan POST, method asli DELETE dikirim via _method
                     headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'X-Requested-With': 'XMLHttpRequest',
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({ ids: ids })
+                    body: formData
                 })
-                .then(response => response.json())
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.message || 'Terjadi kesalahan pada server.');
+                    }
+                    return data;
+                })
                 .then(data => {
                     if (data.success) {
                         Swal.fire({
@@ -527,7 +623,9 @@
                             text: data.message || 'Sesi terpilih telah dihapus.',
                             confirmButtonColor: '#10b981'
                         }).then(() => {
-                            location.reload();
+                            const url = new URL(window.location.href);
+                            url.searchParams.delete('page');
+                            window.location.href = url.toString();
                         });
                     } else {
                         throw new Error(data.message || 'Gagal menghapus');

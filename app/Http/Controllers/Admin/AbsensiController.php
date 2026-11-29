@@ -536,21 +536,42 @@ class AbsensiController extends Controller
 
     /**
      * Hapus banyak sesi sekaligus (Bulk Delete)
+     *
+     * Dua mode:
+     * 1. ids[]      -> hapus sesi yang dicentang manual
+     * 2. select_all -> hapus SEMUA sesi sesuai filter & pencarian aktif
+     *                  (termasuk yang ada di halaman lain)
      */
     public function bulkDestroy(Request $request)
     {
         $request->validate([
-            'ids' => 'required|array',
-            'ids.*' => 'exists:absensi_sesi,id',
+            'select_all' => 'nullable|boolean',
+            'filter' => 'nullable|in:hari_ini,semua',
+            'search' => 'nullable|string|max:255',
+            'ids' => 'required_without:select_all|array|min:1',
+            'ids.*' => 'integer|exists:absensi_sesi,id',
         ]);
 
-        $ids = $request->input('ids');
+        if ($request->boolean('select_all')) {
+            // Logika filter harus sama dengan index()
+            $query = AbsensiSesi::query();
 
-        AbsensiSesi::whereIn('id', $ids)->delete();
+            if ($request->input('filter', 'hari_ini') === 'hari_ini') {
+                $query->whereDate('tanggal', today());
+            }
+
+            if ($request->filled('search')) {
+                $query->where('nama_sesi', 'like', '%'.$request->input('search').'%');
+            }
+
+            $jumlah = $query->delete();
+        } else {
+            $jumlah = AbsensiSesi::whereIn('id', $request->input('ids'))->delete();
+        }
 
         return response()->json([
             'success' => true,
-            'message' => count($ids).' sesi berhasil dihapus.',
+            'message' => $jumlah.' sesi berhasil dihapus.',
         ]);
     }
 

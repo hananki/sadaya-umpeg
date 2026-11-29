@@ -104,10 +104,10 @@ Route::middleware(['auth', 'cek.status'])->group(function () {
     Route::post('/surat', [SuratController::class, 'store'])->name('surat.store');
     Route::get('/surat/preview-nomor', [SuratController::class, 'previewNomor'])->name('surat.preview-nomor');
     Route::put('/surat/{id}', [SuratController::class, 'update'])->name('surat.update');
-    
+
     // ⚠️ URUTAN INI DIPINDAHKAN KE ATAS RUTE SHOW AGAR TIDAK 404
     Route::get('/surat/{id}/download', [SuratController::class, 'download'])->name('surat.download');
-    
+
     Route::get('/surat/{id}', [SuratController::class, 'show'])->name('surat.show');
 
     // ===== PRESENSI SAYA (USER) =====
@@ -115,6 +115,7 @@ Route::middleware(['auth', 'cek.status'])->group(function () {
 
     // ===== NOTIFIKASI (USER & ADMIN) =====
     Route::get('/notifications/stream', [NotificationStreamController::class, 'stream'])
+        ->middleware('throttle:10,1')   // ← tambah throttle anti-abuse
         ->name('notifications.stream');
     Route::get('/notifications', [NotificationController::class, 'index'])
         ->name('notifications.index');
@@ -149,10 +150,10 @@ Route::middleware(['auth', 'cek.status'])->group(function () {
     Route::get('/chatbot/menus', [ChatbotController::class, 'menus'])
         ->name('chatbot.menus');
     Route::post('/chatbot/template', [ChatbotController::class, 'template'])
-        ->middleware('throttle:30,1')
+        ->middleware('throttle:60,1')   // ← dari 30 jadi 60
         ->name('chatbot.template');
     Route::post('/chatbot', [ChatbotController::class, 'chat'])
-        ->middleware('throttle:30,1')
+        ->middleware('throttle:60,1')   // ← dari 30 jadi 60
         ->name('chatbot.chat');
     Route::post('/chatbot/clear-history', [ChatbotController::class, 'clearHistory'])
         ->name('chatbot.clear-history');
@@ -273,7 +274,7 @@ Route::middleware(['auth', 'cek.status', 'role:admin,pengelola_absensi'])
         Route::get('/absensi', [AbsensiController::class, 'index'])->name('absensi.index');
         Route::get('/absensi/create', [AbsensiController::class, 'create'])->name('absensi.create');
         Route::post('/absensi', [AbsensiController::class, 'store'])->name('absensi.store');
-        Route::post('/absensi/bulk-destroy', [AdminBookingController::class, 'bulkDestroy'])->name('absensi.bulk-destroy');
+        Route::post('/absensi/bulk-destroy', [AbsensiController::class, 'bulkDestroy'])->name('absensi.bulk-destroy');
         Route::get('/absensi/export-rekap', [AbsensiController::class, 'exportRekap'])->name('absensi.export-rekap');
         Route::get('/absensi/{id}/qr', [AbsensiController::class, 'qrCode'])->name('absensi.qr');
         Route::post('/absensi/{id}/qr/regenerate', [AbsensiController::class, 'regenerateQr'])->name('absensi.qr-regenerate');

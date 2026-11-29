@@ -1,4 +1,4 @@
-<div class="space-y-6" x-data="{ showGuide: false, guideTab: 'setup', copiedUri: false }">
+<div class="space-y-6" x-data="{ showGuide: false, guideTab: 'setup', copiedUri: false, testing: false, testResult: null }" @pageshow.window="testing = false">
     
     {{-- Card Utama --}}
     <div class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
@@ -114,7 +114,7 @@
     </div>
 
     {{-- Box Tes Koneksi --}}
-    <div class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+    <div id="driveTestSection" class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
         <div class="px-4 py-4 sm:px-6">
             <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -122,13 +122,106 @@
             </h3>
             <p class="text-xs text-gray-500 mt-1 mb-4">Klik tombol di bawah untuk mengetes apakah sistem bisa menulis file ke folder Drive yang aktif.</p>
             
-            <form method="POST" action="{{ route('admin.settings.drive.test') }}">
+            <form id="driveTestForm" method="POST" action="{{ route('admin.settings.drive.test') }}" @submit.prevent="runDriveTest($event.currentTarget)">
                 @csrf
-                <button type="submit" class="inline-flex justify-center items-center py-2 px-4 border border-gray-300 shadow-sm text-sm font-semibold rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                    Tes Koneksi
+                <button type="submit"
+                    :disabled="testing"
+                    :class="testing ? 'pointer-events-none bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-300'"
+                    class="relative overflow-hidden inline-flex justify-center items-center py-2 px-4 border shadow-sm text-sm font-semibold rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                    {{-- Ikon normal --}}
+                    <svg x-show="!testing" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    {{-- Spinner --}}
+                    <svg x-show="testing" x-cloak class="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24" style="display: none;"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
+                    <span x-text="testing ? 'Menguji koneksi...' : 'Tes Koneksi'">Tes Koneksi</span>
+                    {{-- Efek kilau berjalan di tombol --}}
+                    <span x-show="testing" x-cloak class="drive-shine absolute inset-y-0 w-1/3" style="display: none;"></span>
                 </button>
             </form>
+
+            {{-- Notifikasi hasil tes (muncul di tempat tanpa refresh/scroll ke atas) --}}
+            <div x-show="testResult && !testing" x-cloak
+                 x-transition:enter="transition ease-out duration-250"
+                 x-transition:enter-start="opacity-0 -translate-y-1.5"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 :class="testResult?.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'"
+                 class="mt-4 rounded-xl border p-3.5 text-xs sm:text-sm flex items-start justify-between gap-3"
+                 style="display: none;">
+                <div class="flex items-start gap-2.5 min-w-0">
+                    <template x-if="testResult?.ok">
+                        <svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </template>
+                    <template x-if="!testResult?.ok">
+                        <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </template>
+                    <div class="min-w-0">
+                        <p class="font-bold" x-text="testResult?.ok ? 'Tes Koneksi Berhasil' : 'Tes Koneksi Gagal'"></p>
+                        <p class="mt-0.5 break-words text-xs opacity-90" x-text="testResult?.message"></p>
+                        <template x-if="testResult?.link">
+                            <a :href="testResult.link" target="_blank" rel="noopener" class="inline-flex items-center gap-1 mt-1.5 text-xs font-bold underline hover:opacity-80">
+                                Lihat File Uji di Google Drive
+                            </a>
+                        </template>
+                    </div>
+                </div>
+                <button type="button" @click="testResult = null" class="text-current/60 hover:text-current shrink-0" title="Tutup notifikasi">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            {{-- Panel animasi saat tes berjalan --}}
+            <div x-show="testing" x-cloak
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 -translate-y-2"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-data="{ i: 0, msgs: ['Menyiapkan koneksi aman...', 'Memverifikasi token Google...', 'Mengirim file uji ke folder Drive...', 'Menunggu respons dari Google Drive...'] }"
+                 x-init="setInterval(() => i = (i + 1) % msgs.length, 1600)"
+                 class="mt-5 rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-4 sm:p-5"
+                 style="display: none;">
+
+                <div class="flex items-center justify-between gap-2 sm:gap-4">
+                    {{-- Sistem / server --}}
+                    <div class="flex flex-col items-center gap-1.5 shrink-0">
+                        <div class="drive-float flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl bg-white border border-indigo-200 shadow-sm text-indigo-600">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+                        </div>
+                        <span class="text-[10px] font-semibold text-gray-500">Sistem</span>
+                    </div>
+
+                    {{-- Jalur data bergerak --}}
+                    <div class="relative flex-1 h-12 overflow-hidden">
+                        <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-indigo-200"></div>
+                        <span class="drive-packet" style="animation-delay: 0s"></span>
+                        <span class="drive-packet" style="animation-delay: .6s"></span>
+                        <span class="drive-packet" style="animation-delay: 1.2s"></span>
+                        <span class="drive-packet" style="animation-delay: 1.8s"></span>
+                    </div>
+
+                    {{-- Google Drive / Cloud --}}
+                    <div class="flex flex-col items-center gap-1.5 shrink-0">
+                        <div class="relative flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center">
+                            <span class="drive-ring absolute inset-0 rounded-xl bg-indigo-400/40"></span>
+                            <span class="drive-ring absolute inset-0 rounded-xl bg-indigo-400/40" style="animation-delay: 1s"></span>
+                            <div class="relative flex h-full w-full items-center justify-center rounded-xl bg-indigo-600 shadow-md text-white">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-semibold text-gray-500">Google Drive</span>
+                    </div>
+                </div>
+
+                {{-- Progress bar berjalan --}}
+                <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
+                    <div class="drive-bar h-full w-2/5 rounded-full bg-gradient-to-r from-indigo-500 via-sky-400 to-indigo-500"></div>
+                </div>
+
+                {{-- Teks status berganti-ganti --}}
+                <div class="mt-3 flex items-center justify-center gap-2 text-xs font-semibold text-indigo-700">
+                    <span class="drive-dots flex items-center gap-1">
+                        <i></i><i></i><i></i>
+                    </span>
+                    <span x-text="msgs[i]" :key="i" class="drive-msg">Menyiapkan koneksi aman...</span>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -155,22 +248,22 @@
                 <button type="button" @click="guideTab = 'setup'"
                     :class="guideTab === 'setup' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-700'"
                     class="px-3.5 py-2 text-xs font-bold rounded-t-lg border-b-2 transition-colors">
-                    1. Setup Awal (Buat JSON)
+1. Setup Awal (Buat JSON)
                 </button>
                 <button type="button" @click="guideTab = 'ganti'"
                     :class="guideTab === 'ganti' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-700'"
                     class="px-3.5 py-2 text-xs font-bold rounded-t-lg border-b-2 transition-colors">
-                    2. Ganti Email & Folder
+2. Ganti Email & Folder
                 </button>
                 <button type="button" @click="guideTab = 'handover'"
                     :class="guideTab === 'handover' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-700'"
                     class="px-3.5 py-2 text-xs font-bold rounded-t-lg border-b-2 transition-colors">
-                    3. Serah Terima Kepemilikan
+3. Serah Terima Kepemilikan
                 </button>
                 <button type="button" @click="guideTab = 'troubleshoot'"
                     :class="guideTab === 'troubleshoot' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-700'"
                     class="px-3.5 py-2 text-xs font-bold rounded-t-lg border-b-2 transition-colors">
-                    4. Solusi Error Umum
+4. Solusi Error Umum
                 </button>
             </div>
 
@@ -209,7 +302,7 @@
                                 </button>
                             </div>
                             <p class="mt-1.5 text-[11px] text-amber-700">
-                                * Wajib menggunakan <code>https://</code> saat online/deploy (atau <code>http://localhost/...</code> jika lokal). Domain <code>http://*.test</code> akan ditolak oleh kebijakan keamanan Google.
+- Wajib menggunakan <code>https://</code> saat online/deploy (atau <code>http://localhost/...</code> jika lokal). Domain <code>http://*.test</code> akan ditolak oleh kebijakan keamanan Google.
                             </p>
                         </li>
                         <li>
@@ -313,5 +406,174 @@
             </div>
         </div>
     </div>
+
+    <script>
+        if (typeof window.runDriveTest !== 'function') {
+            window.runDriveTest = async function (form) {
+                const rootEl = form.closest('[x-data]');
+                const alpineData = rootEl && typeof Alpine !== 'undefined' && Alpine.$data ? Alpine.$data(rootEl) : null;
+
+                if (alpineData) {
+                    alpineData.testing = true;
+                    alpineData.testResult = null;
+                }
+
+                try {
+                    const formData = new FormData(form);
+                    const response = await fetch(form.action, {
+                        method: (form.method || 'POST').toUpperCase(),
+                        body: formData,
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+
+                    const contentType = response.headers.get('content-type') || '';
+                    if (!contentType.includes('application/json')) {
+                        form.submit();
+                        return;
+                    }
+
+                    const data = await response.json();
+                    const isSuccess = response.ok && (data.success ?? data.ok ?? true);
+                    const message = data.message
+                        || (isSuccess
+                            ? 'Koneksi Google Drive berhasil dan file uji sudah terkirim.'
+                            : 'Gagal melakukan tes koneksi ke Google Drive.');
+                    const link = data.link || data.webViewLink || null;
+
+                    if (alpineData) {
+                        alpineData.testResult = {
+                            ok: isSuccess,
+                            message: message,
+                            link: link,
+                        };
+                    }
+
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: isSuccess ? 'success' : 'error',
+                            title: isSuccess ? 'Tes Koneksi Berhasil!' : 'Tes Koneksi Gagal!',
+                            text: message,
+                            confirmButtonColor: isSuccess ? '#4f46e5' : '#ef4444',
+                            confirmButtonText: 'OK',
+                        });
+                    }
+                } catch (error) {
+                    const errMsg = error?.message || 'Terjadi gangguan jaringan saat mengetes koneksi.';
+                    if (alpineData) {
+                        alpineData.testResult = {
+                            ok: false,
+                            message: errMsg,
+                            link: null,
+                        };
+                    }
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Tes Koneksi Gagal!',
+                            text: errMsg,
+                            confirmButtonColor: '#ef4444',
+                            confirmButtonText: 'OK',
+                        });
+                    }
+                } finally {
+                    if (alpineData) {
+                        alpineData.testing = false;
+                    }
+                }
+            };
+        }
+    </script>
+
+    {{-- CSS animasi Tes Koneksi --}}
+    <style>
+        [x-cloak] { display: none !important; }
+
+        /* Paket data yang meluncur dari Sistem ke Google Drive */
+        .drive-packet {
+            position: absolute;
+            top: 50%;
+            left: -10px;
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #6366f1, #38bdf8);
+            box-shadow: 0 0 10px rgba(99, 102, 241, .75);
+            animation: driveTravel 2.4s linear infinite;
+            opacity: 0;
+        }
+        @keyframes driveTravel {
+            0%   { left: -10px; opacity: 0; transform: translateY(-50%) scale(.6); }
+            15%  { opacity: 1; }
+            50%  { transform: translateY(-50%) scale(1.15); }
+            85%  { opacity: 1; }
+            100% { left: 100%; opacity: 0; transform: translateY(-50%) scale(.7); }
+        }
+
+        /* Ring denyut di ikon Google Drive */
+        .drive-ring { animation: driveRing 2s ease-out infinite; }
+        @keyframes driveRing {
+            0%   { transform: scale(1);   opacity: .7; }
+            100% { transform: scale(1.9); opacity: 0; }
+        }
+
+        /* Ikon Sistem melayang pelan */
+        .drive-float { animation: driveFloat 2s ease-in-out infinite; }
+        @keyframes driveFloat {
+            0%, 100% { transform: translateY(0); }
+            50%      { transform: translateY(-4px); }
+        }
+
+        /* Kilau yang menyapu tombol */
+        .drive-shine {
+            left: -40%;
+            background: linear-gradient(120deg, transparent, rgba(99, 102, 241, .28), transparent);
+            animation: driveShine 1.4s ease-in-out infinite;
+        }
+        @keyframes driveShine {
+            0%   { left: -40%; }
+            100% { left: 120%; }
+        }
+
+        /* Progress bar tanpa ujung (indeterminate) */
+        .drive-bar { animation: driveBar 1.5s ease-in-out infinite; }
+        @keyframes driveBar {
+            0%   { transform: translateX(-100%); }
+            100% { transform: translateX(250%); }
+        }
+
+        /* Tiga titik loncat */
+        .drive-dots i {
+            display: block;
+            width: 5px;
+            height: 5px;
+            border-radius: 9999px;
+            background: #6366f1;
+            animation: driveDot 1s ease-in-out infinite;
+        }
+        .drive-dots i:nth-child(2) { animation-delay: .15s; }
+        .drive-dots i:nth-child(3) { animation-delay: .3s; }
+        @keyframes driveDot {
+            0%, 80%, 100% { transform: translateY(0); opacity: .4; }
+            40%           { transform: translateY(-4px); opacity: 1; }
+        }
+
+        /* Teks status muncul halus tiap berganti */
+        .drive-msg { animation: driveMsg .5s ease-out; }
+        @keyframes driveMsg {
+            0%   { opacity: 0; transform: translateY(4px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hormati pengguna yang mematikan animasi di perangkatnya */
+        @media (prefers-reduced-motion: reduce) {
+            .drive-packet, .drive-ring, .drive-float, .drive-shine,
+            .drive-bar, .drive-dots i, .drive-msg { animation: none !important; }
+            .drive-packet { opacity: 1; left: 50%; }
+        }
+    </style>
 
 </div>

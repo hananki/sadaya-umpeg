@@ -8,6 +8,7 @@ use App\Models\ChatbotTemplate;
 use App\Models\LoginHistory;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -417,7 +418,7 @@ class SettingsController extends Controller
         $folderInput = trim((string) $request->input('folder_link', ''));
         if ($folderInput !== '') {
             try {
-                $folderId = \App\Services\GoogleDriveService::extractFolderId($folderInput);
+                $folderId = GoogleDriveService::extractFolderId($folderInput);
                 Setting::set('drive_folder_link', $folderInput);
                 Setting::set('drive_folder_id', $folderId);
             } catch (\Throwable $e) {
@@ -524,14 +525,34 @@ class SettingsController extends Controller
     /**
      * Tes Koneksi ke Google Drive
      */
-    public function testDrive()
+    public function testDrive(Request $request)
     {
         try {
-            $service = new \App\Services\GoogleDriveService();
+            $service = new GoogleDriveService();
             $result = $service->testConnection();
-            return back()->with('success', 'Terhubung! File tes berhasil dibuat di Drive. Link: ' . $result['link']);
+            $message = 'Terhubung! File tes berhasil dibuat di Drive.';
+
+            if ($request->expectsJson() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $message . (! empty($result['link']) ? ' File uji siap dibuka.' : ''),
+                    'link'    => $result['link'] ?? null,
+                    'id'      => $result['id'] ?? null,
+                ]);
+            }
+
+            return back()->with('success', $message . (! empty($result['link']) ? ' Link: ' . $result['link'] : ''));
         } catch (\Throwable $e) {
-            return back()->withErrors(['test' => 'Gagal terhubung: ' . $e->getMessage()]);
+            $message = 'Gagal terhubung: ' . $e->getMessage();
+
+            if ($request->expectsJson() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                ], 422);
+            }
+
+            return back()->withErrors(['test' => $message]);
         }
     }
 }

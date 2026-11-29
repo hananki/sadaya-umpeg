@@ -15,6 +15,12 @@ use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * LAPIS 7: Komunikasi dengan Groq (OpenAI-compatible) termasuk Function Calling.
+ *
+ * Rotasi API key ditangani oleh GroqKeyPool:
+ *  - 429 sementara  -> key cooldown, otomatis pindah key lain
+ *  - 401/402/403     -> key dead 24 jam, pindah key lain
+ *  - semua cooldown  -> balas "antre X detik"
+ *  - semua dead      -> balas "semua API habis"
  */
 class GroqChat
 {
@@ -23,39 +29,34 @@ class GroqChat
     private const CACHE_TTL_LIVE = 600;      // 10 menit
     private const MAX_TOKENS_NORMAL = 500;
     private const MAX_TOKENS_LIVE = 900;
-    private const GROQ_CALLS_PER_MIN_PER_IP = 60; 
-    private const RATE_LIMIT_COOLDOWN = 15;
-    private const HISTORY_LIMIT = 10;
-    private const MAX_REPLY_CHARS = 600;
+    private const GROQ_CALLS_PER_MIN_PER_IP = 60;
 
+    /** [OPTIMIZATION] Limit history 8 pesan agar fokus ke konteks terbaru (konfirmasi booking) */
+    private const HISTORY_LIMIT = 8;
+
+    private const MAX_REPLY_CHARS = 600;
     private const ACTION_DEDUP_TTL = 30;
+
+    /** Maksimal percobaan rotasi key per request. */
+    private const MAX_KEY_ATTEMPTS = 3;
+
+    /** Jeda minimum antar penggunaan key yang sama (detik) untuk mencegah trigger RPM instan */
+    private const MIN_KEY_REUSE_DELAY = 10;
+
+    /** Durasi cooldown minimum untuk RPM limit (bukan RPD) */
+    private const MIN_RPM_COOLDOWN = 15;
 
     public function __construct(
         private PromptBuilder $prompts,
         private ToolRegistry $tools,
+        private GroqKeyPool $keyPool,
     ) {
-    }
-
-    private function getApiKey(): string
-    {
-        $keys = config('services.groq.keys', []);
-        if (empty($keys)) {
-            return '';
-        }
-        $randomIndex = array_rand($keys);
-        return $keys[$randomIndex];
     }
 
     public function ask(string $message, string $lower, string $cacheKey, string $sessionId, ?int $userId, bool $isAction = false)
     {
         $baseUrl = config('services.groq.url');
         $model = config('services.groq.model', 'openai/gpt-oss-20b');
-        
-        $apiKey = $this->getApiKey();
-
-        if (empty($apiKey)) {
-            return response()->json(['error' => 'GROQ_API_KEY belum di-set di .env'], 500);
-        }
 
         // Deteksi obrolan santai biar nggak kena cache
         $isCasual = preg_match('/\b(halo|hai|pagi|siang|malam|kabar|sayang|jago|ga|gak|kok|kenapa|lucu|anjir|wkwk|rekomendasi)\b/iu', $lower) === 1;
@@ -68,15 +69,7 @@ class GroqChat
             }
         }
 
-        // Circuit breaker (Kunci per-IP)
-        $cooldownUntil = (int) Cache::get('chatbot:groq:cooldown_until', 0);
-        if ($cooldownUntil > time()) {
-            $wait = $cooldownUntil - time();
-            $reply = "AI sedang istirahat sebentar (kena batas). Coba lagi dalam {$wait} detik ya 🙏";
-            ChatHistory::log($sessionId, 'assistant', $reply, $userId);
-            return response()->json(['reply' => $reply, 'source' => 'cooldown']);
-        }
-
+        // Rate limit per IP (anti-spam user, terpisah dari limit Groq)
         $rlKey = 'chatbot-groq:'.request()->ip();
         if (RateLimiter::tooManyAttempts($rlKey, self::GROQ_CALLS_PER_MIN_PER_IP)) {
             $wait = RateLimiter::availableIn($rlKey);
@@ -85,13 +78,16 @@ class GroqChat
         RateLimiter::hit($rlKey, 60);
 
         $isGptOss = str_contains($model, 'gpt-oss');
-        
+
         // Selalu pakai web search kalau bukan aksi sistem dan bukan pertanyaan data internal
         $isInternalQuery = preg_match('/\b(booking|boking|aula|surat|absensi|presensi|user|pegawai|kendaraan|mobil|motor|plat|pajak|bidang|jabatan)\b/iu', $lower) === 1;
         $live = $isGptOss && ! $isAction && ! $isInternalQuery;
 
         try {
+            // [OPTIMIZATION] Ambil history dengan urutan ASC agar alur waktu logis bagi AI
             $history = ChatHistory::recentForSession($sessionId, self::HISTORY_LIMIT);
+
+            // Hapus duplikat pesan user terakhir jika ada (mencegah pengulangan)
             if (! empty($history) && end($history)['role'] === 'user' && end($history)['content'] === $message) {
                 array_pop($history);
             }
@@ -122,24 +118,16 @@ class GroqChat
                 $payload['tools'][] = ['type' => 'browser_search'];
             }
 
-            $response = Http::timeout($live ? 30 : 15)
-                ->retry(1, 300, function ($exception) {
-                    if ($exception instanceof ConnectionException) {
-                        return true;
-                    }
-                    return $exception instanceof RequestException
-                        && in_array($exception->response->status(), [500, 502, 503, 504]);
-                }, throw: false)
-                ->withToken($apiKey)
-                ->acceptJson()
-                ->post(rtrim($baseUrl, '/').'/chat/completions', $payload);
+            $result = $this->callGroqWithRotation($payload, $baseUrl, $live ? 30 : 15);
 
-            try {
-                GroqRateLimit::capture($response, $apiKey); // [FIX] Tambah $apiKey
-            } catch (\Throwable $e) {
-                Log::warning('GroqRateLimit capture gagal', ['message' => $e->getMessage()]);
+            if (! $result['ok']) {
+                return $this->respondUnavailable($result, $sessionId, $userId);
             }
 
+            $response = $result['response'];
+            $apiKey = $result['api_key'];
+
+            // Retry khusus tool_use_failed (bukan masalah key)
             if ($response->status() === 400 && str_contains($response->body(), 'tool_use_failed')) {
                 Log::warning('Groq tool_use_failed, mencoba ulang', ['body' => $response->body()]);
                 $payload['temperature'] = 0.1;
@@ -147,44 +135,17 @@ class GroqChat
                 if ($isGptOss) {
                     $payload['reasoning_effort'] = 'medium';
                 }
-                
-                $apiKey = $this->getApiKey();
-                $response = Http::timeout(30)
-                    ->withToken($apiKey)
-                    ->acceptJson()
-                    ->post(rtrim($baseUrl, '/').'/chat/completions', $payload);
 
-                try {
-                    GroqRateLimit::capture($response, $apiKey); // [FIX] Tambah $apiKey
-                } catch (\Throwable $e) {
-                    Log::warning('GroqRateLimit capture gagal (retry)', ['message' => $e->getMessage()]);
+                $retry = $this->callGroqWithRotation($payload, $baseUrl, 30);
+                if (! $retry['ok']) {
+                    return $this->respondUnavailable($retry, $sessionId, $userId);
                 }
+                $response = $retry['response'];
+                $apiKey = $retry['api_key'];
             }
 
             if ($response->failed()) {
                 Log::error('Groq API Error', ['status' => $response->status(), 'body' => $response->body()]);
-
-                if ($response->status() === 429) {
-                    Log::info('Rate limit hit, rotasi API Key dan coba lagi.');
-                    $apiKey = $this->getApiKey();
-                    
-                    $response = Http::timeout(15)
-                        ->withToken($apiKey)
-                        ->acceptJson()
-                        ->post(rtrim($baseUrl, '/').'/chat/completions', $payload);
-
-                    if ($response->status() === 429) {
-                        $wait = (int) ceil((float) $response->header('retry-after'));
-                        if ($wait <= 0) {
-                            $wait = self::RATE_LIMIT_COOLDOWN;
-                        }
-                        Cache::put('chatbot:groq:cooldown_until', time() + $wait, $wait + 5);
-
-                        $reply = "AI sedang kena batas pemakaian. Coba lagi dalam {$wait} detik ya 🙏";
-                        ChatHistory::log($sessionId, 'assistant', $reply, $userId);
-                        return response()->json(['reply' => $reply, 'source' => 'rate_limited']);
-                    }
-                }
 
                 if ($response->status() === 400) {
                     $reply = 'Maaf, AI gagal memproses permintaan itu. Coba ulangi dengan kalimat yang lebih singkat.';
@@ -192,12 +153,10 @@ class GroqChat
                     return response()->json(['reply' => $reply, 'source' => 'groq_error']);
                 }
 
-                if ($response->failed()) {
-                    return response()->json([
-                        'error' => 'Gagal menghubungi AI (HTTP '.$response->status().')',
-                        'detail' => app()->isLocal() ? $response->json() : null,
-                    ], 500);
-                }
+                return response()->json([
+                    'error' => 'Gagal menghubungi AI (HTTP '.$response->status().')',
+                    'detail' => app()->isLocal() ? $response->json() : null,
+                ], 500);
             }
 
             $responseData = $response->json() ?? [];
@@ -211,7 +170,7 @@ class GroqChat
             }
 
             if (isset($choice['message']['tool_calls']) && count($choice['message']['tool_calls']) > 0) {
-                return $this->handleToolCalls($choice['message'], $messages, $sessionId, $userId, $apiKey, $baseUrl, $model);
+                return $this->handleToolCalls($choice['message'], $messages, $sessionId, $userId, $baseUrl, $model);
             }
 
             $reply = $this->cleanReply((string) ($choice['message']['content'] ?? ''));
@@ -241,7 +200,163 @@ class GroqChat
         }
     }
 
-    private function handleToolCalls(array $message, array $history, string $sessionId, ?int $userId, string $apiKey, string $baseUrl, string $model)
+    // ─────────────────────────────────────────────────────────────
+    // Rotasi API key
+    // ─────────────────────────────────────────────────────────────
+
+    /**
+     * Kirim request ke Groq dengan rotasi key otomatis.
+     *
+     * Return:
+     *  ['ok' => true,  'response' => Response, 'api_key' => string]
+     *  ['ok' => false, 'reason' => 'all_dead'|'cooldown'|'http_<status>'|'exhausted', 'wait' => int, 'response' => ?Response]
+     */
+    private function callGroqWithRotation(array $payload, string $baseUrl, int $timeout): array
+    {
+        $lastResponse = null;
+
+        for ($attempt = 0; $attempt < self::MAX_KEY_ATTEMPTS; $attempt++) {
+            $pick = $this->keyPool->pick();
+
+            if ($pick['reason'] === 'all_dead') {
+                return ['ok' => false, 'reason' => 'all_dead', 'response' => $lastResponse];
+            }
+
+            if ($pick['reason'] === 'cooldown') {
+                return ['ok' => false, 'reason' => 'cooldown', 'wait' => (int) $pick['wait'], 'response' => $lastResponse];
+            }
+
+            $apiKey = $pick['key'];
+            $lastUsedCacheKey = 'groq_key_last_used_'.sha1($apiKey);
+
+            // [FIX] Pakai integer timestamp (time()), BUKAN objek Carbon now(), agar tidak pernah jadi __PHP_Incomplete_Class
+            $lastUsedTs = Cache::get($lastUsedCacheKey);
+            if ($lastUsedTs !== null) {
+                if (! is_numeric($lastUsedTs)) {
+                    // Bersihkan entri cache lama yang korup / berisi objek Carbon
+                    Cache::forget($lastUsedCacheKey);
+                } else {
+                    $elapsed = time() - (int) $lastUsedTs;
+                    if ($elapsed >= 0 && $elapsed < self::MIN_KEY_REUSE_DELAY) {
+                        Log::info('[GroqChat] Key skipped due to reuse delay', [
+                            'hash' => substr(sha1($apiKey), 0, 8),
+                            'seconds_ago' => $elapsed,
+                            'min_required' => self::MIN_KEY_REUSE_DELAY,
+                        ]);
+                        $this->keyPool->markCooldown($apiKey, self::MIN_KEY_REUSE_DELAY - $elapsed);
+                        continue;
+                    }
+                }
+            }
+
+            $response = Http::timeout($timeout)
+                ->retry(1, 300, function ($exception) {
+                    if ($exception instanceof ConnectionException) {
+                        return true;
+                    }
+                    return $exception instanceof RequestException
+                        && in_array($exception->response->status(), [500, 502, 503, 504]);
+                }, throw: false)
+                ->withToken($apiKey)
+                ->acceptJson()
+                ->post(rtrim($baseUrl, '/').'/chat/completions', $payload);
+
+            try {
+                GroqRateLimit::capture($response, $apiKey);
+            } catch (\Throwable $e) {
+                Log::warning('GroqRateLimit capture gagal', ['message' => $e->getMessage()]);
+            }
+
+            if ($response->successful()) {
+                // [FIX] Simpan unix timestamp (int), bukan objek Carbon
+                Cache::put($lastUsedCacheKey, time(), 60);
+
+                $this->keyPool->markHealthy($apiKey);
+                return ['ok' => true, 'response' => $response, 'api_key' => $apiKey];
+            }
+
+            $status = $response->status();
+            $lastResponse = $response;
+
+            // 429 -> cek apakah RPD (dead) atau RPM/TPM (cooldown)
+            if ($status === 429) {
+                $retryAfter = (int) ceil((float) $response->header('retry-after'));
+                $remainingReq = $response->header('x-ratelimit-remaining-requests');
+                $remainingTok = $response->header('x-ratelimit-remaining-tokens');
+
+                // Kalau sisa request/token 0 dan retry-after besar -> anggap RPD (dead)
+                $isRpd = $retryAfter > 120
+                    || (($remainingReq !== null && (int) $remainingReq === 0) && ($remainingTok === null || (int) $remainingTok === 0));
+
+                // [OPTIMIZATION] Paksa minimum cooldown untuk RPM limit agar key punya waktu "bernafas"
+                if (! $isRpd && $retryAfter < self::MIN_RPM_COOLDOWN) {
+                    $retryAfter = self::MIN_RPM_COOLDOWN;
+                }
+
+                if ($isRpd) {
+                    $this->keyPool->markDead($apiKey);
+                } else {
+                    $this->keyPool->markCooldown($apiKey, $retryAfter);
+                }
+
+                Log::info('[GroqChat] 429, rotasi key', [
+                    'hash' => substr(sha1($apiKey), 0, 12),
+                    'retry_after' => $retryAfter,
+                    'remaining_req' => $remainingReq,
+                    'remaining_tok' => $remainingTok,
+                    'dead' => $isRpd,
+                ]);
+                continue;
+            }
+
+            // 401/402/403 -> key invalid / billing -> dead
+            if (in_array($status, [401, 402, 403], true)) {
+                $this->keyPool->markDead($apiKey);
+                Log::warning('[GroqChat] key dead', [
+                    'hash' => substr(sha1($apiKey), 0, 12),
+                    'status' => $status,
+                ]);
+                continue;
+            }
+
+            // Error lain (400/5xx) -> bukan salah key, jangan rotasi
+            return ['ok' => false, 'reason' => 'http_'.$status, 'response' => $response];
+        }
+
+        return ['ok' => false, 'reason' => 'exhausted', 'response' => $lastResponse];
+    }
+
+    private function respondUnavailable(array $result, string $sessionId, ?int $userId)
+    {
+        if ($result['reason'] === 'all_dead') {
+            $reply = 'Maaf, semua API key AI sudah habis kuotanya. Hubungi admin ya 🙏';
+            $source = 'all_keys_dead';
+        } elseif ($result['reason'] === 'cooldown') {
+            $wait = (int) ($result['wait'] ?? 30);
+            $reply = "AI lagi antre. Coba lagi dalam {$wait} detik ya 🙏";
+            $source = 'cooldown';
+        } elseif ($result['reason'] === 'exhausted') {
+            $reply = 'AI lagi sibuk. Coba lagi sebentar ya 🙏';
+            $source = 'exhausted';
+        } else {
+            $reply = 'Maaf, AI lagi error. Coba lagi sebentar ya 🙏';
+            $source = 'groq_unavailable';
+        }
+
+        ChatHistory::log($sessionId, 'assistant', $reply, $userId);
+
+        return response()->json([
+            'reply' => $reply,
+            'source' => $source,
+            'retry_after' => $result['wait'] ?? null,
+        ]);
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Tool calls
+    // ─────────────────────────────────────────────────────────────
+
+    private function handleToolCalls(array $message, array $history, string $sessionId, ?int $userId, string $baseUrl, string $model)
     {
         $toolCalls = $message['tool_calls'];
 
@@ -331,7 +446,13 @@ class GroqChat
                 }
             }
 
-            $summaries[] = $summary;
+            // Ekstrak teks bersih dari $summary jika berbentuk JSON {"success":true,"message":"..."}
+            $summaryDecoded = is_string($summary) ? json_decode($summary, true) : null;
+            if (is_array($summaryDecoded) && isset($summaryDecoded['message'])) {
+                $summaries[] = (string) $summaryDecoded['message'];
+            } else {
+                $summaries[] = (string) $summary;
+            }
 
             $messages[] = [
                 'role' => 'tool',
@@ -347,22 +468,20 @@ class GroqChat
             return response()->json(['reply' => $reply, 'source' => 'tool_error']);
         }
 
-        return $this->askFollowUp($messages, $sessionId, $userId, $apiKey, $baseUrl, $model, $summaries);
+        return $this->askFollowUp($messages, $sessionId, $userId, $baseUrl, $model, $summaries);
     }
 
-    private function askFollowUp(array $messages, string $sessionId, ?int $userId, string $apiKey, string $baseUrl, string $model, array $fallbackLines = [])
+    private function askFollowUp(array $messages, string $sessionId, ?int $userId, string $baseUrl, string $model, array $fallbackLines = [])
     {
-        $apiKey = $this->getApiKey();
-
         $payload = [
             'model' => $model,
             'messages' => $messages,
-            'temperature' => 0.4,
+            'temperature' => 0.3,
             'max_tokens' => self::MAX_TOKENS_NORMAL,
         ];
 
         if (str_contains($model, 'gpt-oss')) {
-            $payload['reasoning_effort'] = 'low';
+            $payload['reasoning_effort'] = 'medium';
         }
 
         $fallbackReply = $fallbackLines !== []
@@ -372,43 +491,20 @@ class GroqChat
         $fallbackReply = $this->cleanReply($fallbackReply);
 
         try {
-            $response = Http::timeout(20)
-                ->retry(1, 300, fn ($exception) => $exception instanceof ConnectionException, throw: false)
-                ->withToken($apiKey)
-                ->acceptJson()
-                ->post(rtrim($baseUrl, '/').'/chat/completions', $payload);
+            $result = $this->callGroqWithRotation($payload, $baseUrl, 20);
 
-            try {
-                GroqRateLimit::capture($response, $apiKey); // [FIX] Tambah $apiKey
-            } catch (\Throwable $e) {
-                Log::warning('GroqRateLimit capture gagal (follow up)', ['message' => $e->getMessage()]);
+            if (! $result['ok']) {
+                Log::warning('[Chatbot] Follow up gagal, pakai fallback', ['reason' => $result['reason']]);
+                ChatHistory::log($sessionId, 'assistant', $fallbackReply, $userId);
+                return response()->json(['reply' => $fallbackReply, 'source' => 'tool_fallback']);
             }
 
-            if ($response->status() === 429) {
-                $apiKey = $this->getApiKey();
-                $response = Http::timeout(20)
-                    ->withToken($apiKey)
-                    ->acceptJson()
-                    ->post(rtrim($baseUrl, '/').'/chat/completions', $payload);
+            $data = $result['response']->json() ?? [];
 
-                if ($response->status() === 429) {
-                    $wait = (int) ceil((float) $response->header('retry-after'));
-                    if ($wait <= 0) {
-                        $wait = self::RATE_LIMIT_COOLDOWN;
-                    }
-                    Cache::put('chatbot:groq:cooldown_until', time() + $wait, $wait + 5);
-
-                    ChatHistory::log($sessionId, 'assistant', $fallbackReply, $userId);
-                    return response()->json(['reply' => $fallbackReply, 'source' => 'tool_fallback']);
-                }
-            }
-
-            $data = $response->json() ?? [];
-
-            if (isset($data['error']) || !isset($data['choices'][0]['message']['content'])) {
+            if (isset($data['error']) || ! isset($data['choices'][0]['message']['content'])) {
                 Log::error('Groq follow up error', [
-                    'status' => $response->status(),
-                    'body' => $data ?: $response->body(),
+                    'status' => $result['response']->status(),
+                    'body' => $data ?: $result['response']->body(),
                 ]);
                 ChatHistory::log($sessionId, 'assistant', $fallbackReply, $userId);
                 return response()->json(['reply' => $fallbackReply, 'source' => 'tool_fallback']);
@@ -428,6 +524,10 @@ class GroqChat
             return response()->json(['reply' => $fallbackReply, 'source' => 'tool_fallback']);
         }
     }
+
+    // ─────────────────────────────────────────────────────────────
+    // Sanitasi output
+    // ─────────────────────────────────────────────────────────────
 
     private function cleanReply(string $text): string
     {

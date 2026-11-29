@@ -255,7 +255,7 @@ class GoogleDriveService
     {
         $meta = new DriveFile([
             'name'    => 'test-koneksi-' . date('YmdHis') . '.txt',
-            'parents' => [$this->rootFolderId],
+            'parents' => [$this->rootFolderId], // Menggunakan rootFolderId yang diinput admin
         ]);
 
         $file = $this->drive->files->create($meta, [
