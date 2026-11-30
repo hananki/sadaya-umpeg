@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $whatsapp
  * @property string|null $password
  * @property string|null $role
+ * @property array<int, string>|null $roles
  * @property string|null $bidang
  * @property string|null $jabatan
  * @property string|null $golongan
@@ -38,6 +39,7 @@ class User extends Authenticatable
         'whatsapp',
         'password',
         'role',
+        'roles',
         'bidang',
         'jabatan',
         'golongan',
@@ -54,30 +56,96 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'is_admin' => 'boolean',
+        'roles' => 'array',
     ];
 
     // ============================================================
     // HELPER METHODS (UNTUK ROLE)
     // ============================================================
 
+    /**
+     * Daftar semua role yang dimiliki user (mendukung multi-role).
+     *
+     * @return array<int, string>
+     */
+    public function getRolesList(): array
+    {
+        $roles = is_array($this->roles) ? $this->roles : [];
+
+        if (empty($roles) && ! empty($this->role)) {
+            $roles[] = $this->role;
+        }
+
+        if ($this->is_admin === true && ! in_array('admin', $roles, true)) {
+            $roles[] = 'admin';
+        }
+
+        $roles = array_values(array_unique(array_filter($roles, fn ($r) => is_string($r) && $r !== '')));
+
+        return ! empty($roles) ? $roles : ['user'];
+    }
+
+    /**
+     * Cek apakah user memiliki salah satu dari role yang diberikan.
+     *
+     * @param  string|array<int, string>  $roles
+     */
+    public function hasRole(string|array $roles): bool
+    {
+        $targets = is_array($roles) ? $roles : [$roles];
+        $userRoles = $this->getRolesList();
+
+        foreach ($targets as $target) {
+            if ($target === 'admin' && $this->is_admin === true) {
+                return true;
+            }
+            if (in_array($target, $userRoles, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function hasAnyPengelolaRole(): bool
+    {
+        return $this->hasRole([
+            'admin',
+            'pengelola_surat',
+            'pengelola_aula',
+            'pengelola_absensi',
+            'pengelola_kendaraan',
+        ]);
+    }
+
     public function isAdmin(): bool
     {
-        return $this->role === 'admin' || $this->is_admin === true;
+        return $this->hasRole('admin');
     }
 
     public function isPengelolaSurat(): bool
     {
-        return $this->role === 'pengelola_surat';
+        return $this->hasRole('pengelola_surat');
     }
 
     public function isPengelolaAula(): bool
     {
-        return $this->role === 'pengelola_aula';
+        return $this->hasRole('pengelola_aula');
     }
 
     public function isPengelolaAbsensi(): bool
     {
-        return $this->role === 'pengelola_absensi';
+        return $this->hasRole('pengelola_absensi');
+    }
+
+    public function isPengelolaKendaraan(): bool
+    {
+        return $this->hasRole('pengelola_kendaraan');
+    }
+
+    public function canManageKendaraan(): bool
+    {
+        return $this->hasRole(['admin', 'pengelola_kendaraan']);
     }
 
     public function isPegawai(): bool

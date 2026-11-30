@@ -84,7 +84,7 @@ class DashboardController extends Controller
                 'belum' => (int) $sesi->belum_count,
             ])
             ->values();
-        
+
         $izin = 0;
         $sakit = 0;
         $alpa = 0;
@@ -179,22 +179,24 @@ class DashboardController extends Controller
             ])
             ->values();
 
-        // ===== STATISTIK KENDARAAN (TAMBAHAN) =====
+        // ===== STATISTIK KENDARAAN =====
         $totalKendaraan = Kendaraan::count();
         $kendaraanAktif = Kendaraan::where('status', 'aktif')->count();
-        
+
+        // Hitung jumlah pajak mendesak (sudah telat atau jatuh tempo <= 30 hari)
         $pajakMendesak = PajakKendaraan::where('status', 'belum_bayar')
-            ->where('tanggal_jatuh_tempo', '<=', now()->addDays(7))
+            ->whereHas('kendaraan')
+            ->whereDate('tanggal_jatuh_tempo', '<=', now()->addDays(30))
             ->count();
 
-        // AMBIL DATA KENDARAAN YANG PAJAKNYA MENDEKATI JATUH TEMPO (MAKSIMAL 5)
-        $kendaraanMendesakList = PajakKendaraan::with(['kendaraan.user'])
+        // Ambil 10 pajak belum bayar, urut dari paling telat / paling mendekati habis
+        $kendaraanMendesakList = PajakKendaraan::with(['kendaraan:id,plat_nomor,merk,pemakai,user_id,foto,status', 'kendaraan.user:id,name'])
             ->where('status', 'belum_bayar')
-            ->where('tanggal_jatuh_tempo', '>=', now()) 
+            ->whereHas('kendaraan')
             ->orderBy('tanggal_jatuh_tempo', 'asc')
-            ->take(5)
+            ->take(10)
             ->get();
-        
+
         $kendaraanDistribution = [
             'Aktif' => $kendaraanAktif,
             'Tidak Dipakai' => Kendaraan::where('status', 'tidak dipakai')->count(),
@@ -251,6 +253,164 @@ class DashboardController extends Controller
             'kendaraanMendesakList',
             'kendaraanDistribution',
             'statusBadgeClasses'
+        ));
+    }
+
+    /**
+     * Dashboard khusus Pengelola Surat.
+     */
+    public function surat()
+    {
+        $suratHariIni = Surat::whereDate('created_at', now()->toDateString())->count();
+        $suratMingguIni = Surat::whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count();
+        $suratBulanIni = Surat::whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)
+            ->count();
+        $suratTahunIni = Surat::whereYear('created_at', now()->year)->count();
+
+        $suratTerakhir = Surat::with('user')
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
+
+        return view('admin.dashboard.surat', compact(
+            'suratHariIni',
+            'suratMingguIni',
+            'suratBulanIni',
+            'suratTahunIni',
+            'suratTerakhir'
+        ));
+    }
+
+    /**
+     * Dashboard khusus Pengelola Aula.
+     */
+    public function aula()
+    {
+        Booking::syncExpiredStatuses();
+
+        $totalBookings = Booking::count();
+        $pendingBookings = Booking::where('status', 'pending')->count();
+        $approvedBookings = Booking::where('status', 'approved')->count();
+        $completedBookings = Booking::where('status', 'completed')->count();
+
+        $topAula = Aula::withCount('bookings')
+            ->orderBy('bookings_count', 'desc')
+            ->limit(5)
+            ->get();
+
+        $recentBookings = Booking::with(['user', 'aula'])
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
+
+        return view('admin.dashboard.aula', compact(
+            'totalBookings',
+            'pendingBookings',
+            'approvedBookings',
+            'completedBookings',
+            'topAula',
+            'recentBookings'
+        ));
+    }
+
+    /**
+     * Dashboard khusus Pengelola Absensi.
+     */
+    public function absensi()
+    {
+        $totalAbsensiSesi = AbsensiSesi::count();
+        $hadir = AbsensiDetail::where('status_kehadiran', 'hadir')->count();
+        $tidak = AbsensiDetail::where('status_kehadiran', 'tidak')->count();
+        $belumAbsen = AbsensiDetail::whereNull('status_kehadiran')->count();
+
+        $trenKehadiran = [];
+        $trenTidakHadir = [];
+        $labelTanggal = [];
+
+        for ($i = 6; $i >= 0; $i--) {
+            $date = now()->subDays($i);
+            $labelTanggal[] = $date->format('d M');
+
+            $trenKehadiran[] = AbsensiDetail::whereDate('created_at', $date->format('Y-m-d'))
+                ->where('status_kehadiran', 'hadir')
+                ->count();
+
+            $trenTidakHadir[] = AbsensiDetail::whereDate('created_at', $date->format('Y-m-d'))
+                ->where('status_kehadiran', 'tidak')
+                ->count();
+        }
+
+        $pegawaiBelumAbsen = User::where('status', 'aktif')
+            ->where(function ($q) {
+                $q->where('is_admin', false)->where('role', '!=', 'admin');
+            })
+            ->whereDoesntHave('absensiDetails', function ($q) {
+                $q->whereDate('created_at', now()->toDateString())
+                    ->where('status_kehadiran', 'hadir');
+            })
+            ->limit(5)
+            ->get();
+
+        return view('admin.dashboard.absensi', compact(
+            'totalAbsensiSesi',
+            'hadir',
+            'tidak',
+            'belumAbsen',
+            'trenKehadiran',
+            'trenTidakHadir',
+            'labelTanggal',
+            'pegawaiBelumAbsen'
+        ));
+    }
+
+    /**
+     * Dashboard khusus Pengelola Kendaraan (Pajak Kendaraan).
+     */
+    public function kendaraan()
+    {
+        $totalKendaraan = Kendaraan::count();
+        $kendaraanAktif = Kendaraan::where('status', 'aktif')->count();
+        $kendaraanNonaktif = Kendaraan::whereIn('status', ['tidak dipakai', 'dijual', 'rusak'])->count();
+
+        $pajakTerlambat = PajakKendaraan::where('status', 'belum_bayar')
+            ->whereHas('kendaraan')
+            ->whereDate('tanggal_jatuh_tempo', '<', now()->toDateString())
+            ->count();
+
+        $pajakSegera = PajakKendaraan::where('status', 'belum_bayar')
+            ->whereHas('kendaraan')
+            ->whereDate('tanggal_jatuh_tempo', '>=', now()->toDateString())
+            ->whereDate('tanggal_jatuh_tempo', '<=', now()->addDays(30)->toDateString())
+            ->count();
+
+        $pajakSudahBayarBulanIni = PajakKendaraan::where('status', 'sudah_bayar')
+            ->whereMonth('tanggal_bayar', now()->month)
+            ->whereYear('tanggal_bayar', now()->year)
+            ->count();
+
+        $pajakMendesakList = PajakKendaraan::with(['kendaraan:id,plat_nomor,merk,pemakai,unit_kerja,user_id,foto,status', 'kendaraan.user:id,name'])
+            ->where('status', 'belum_bayar')
+            ->whereHas('kendaraan')
+            ->whereDate('tanggal_jatuh_tempo', '<=', now()->addDays(30)->toDateString())
+            ->orderBy('tanggal_jatuh_tempo', 'asc')
+            ->limit(10)
+            ->get();
+
+        $kendaraanTerbaru = Kendaraan::with(['pajakTahunanAktif', 'pajakLimaTahunanAktif', 'user'])
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get();
+
+        return view('admin.dashboard.kendaraan', compact(
+            'totalKendaraan',
+            'kendaraanAktif',
+            'kendaraanNonaktif',
+            'pajakTerlambat',
+            'pajakSegera',
+            'pajakSudahBayarBulanIni',
+            'pajakMendesakList',
+            'kendaraanTerbaru'
         ));
     }
 }

@@ -127,7 +127,7 @@
     </div>
 
     <!-- Tabel Absensi -->
-    <form id="form-absensi" action="{{ route('admin.absensi.update-kehadiran', $sesi->id) }}" method="POST" onsubmit="rememberAbsensiScroll()">
+    <form id="form-absensi" action="{{ route('admin.absensi.update-kehadiran', $sesi->id) }}" method="POST" onsubmit="return handleSimpanAbsen(event)">
         @csrf
         <div id="autosave-status" class="hidden px-4 py-2 text-xs font-semibold text-gray-500 bg-gray-50 border-b border-gray-200"></div>
         
@@ -735,6 +735,88 @@
     // Pertahankan posisi scroll setelah simpan absensi.
     function rememberAbsensiScroll() {
         sessionStorage.setItem('absensi-scroll-position', String(window.scrollY));
+    }
+
+    // ===== Validasi SweetAlert2 sebelum Simpan Absen =====
+    let allowForceSubmitAbsensi = false;
+
+    function handleSimpanAbsen(event) {
+        if (allowForceSubmitAbsensi) {
+            allowForceSubmitAbsensi = false;
+            rememberAbsensiScroll();
+            return true;
+        }
+
+        const pesertaIds = @json($peserta->pluck('id')->toArray());
+        if (pesertaIds.length === 0) {
+            rememberAbsensiScroll();
+            return true;
+        }
+
+        let countHadir = 0;
+        let countTidak = 0;
+        let countBelum = 0;
+
+        pesertaIds.forEach(id => {
+            const hadir = document.getElementById(`hadir-${id}`)?.checked;
+            const tidak = document.getElementById(`tidak-${id}`)?.checked;
+            if (hadir) {
+                countHadir++;
+            } else if (tidak) {
+                countTidak++;
+            } else {
+                countBelum++;
+            }
+        });
+
+        if (countHadir === 0 && countTidak === 0) {
+            event.preventDefault();
+            Swal.fire({
+                icon: 'warning',
+                title: 'Status Kehadiran Belum Dipilih',
+                html: `
+                    <div class="text-sm text-gray-600 leading-relaxed">
+                        Harap tentukan status <strong class="text-green-600">Hadir</strong> atau
+                        <strong class="text-red-600">Tidak Hadir</strong> untuk peserta terlebih dahulu sebelum menyimpan absensi.
+                    </div>
+                `,
+                confirmButtonColor: '#2563eb',
+                confirmButtonText: 'Pilih Sekarang',
+            });
+            return false;
+        }
+
+        if (countBelum > 0) {
+            event.preventDefault();
+            Swal.fire({
+                icon: 'question',
+                title: 'Masih Ada Peserta Belum Dipilih',
+                html: `
+                    <div class="text-sm text-gray-600 space-y-2">
+                        <p>Harap pastikan setiap peserta sudah ditandai <strong class="text-green-600">Hadir</strong> atau <strong class="text-red-600">Tidak Hadir</strong>:</p>
+                        <div class="grid grid-cols-3 gap-2 pt-2 text-xs font-semibold">
+                            <div class="p-2 rounded-lg bg-green-50 text-green-700 border border-green-200">Hadir: ${countHadir}</div>
+                            <div class="p-2 rounded-lg bg-red-50 text-red-700 border border-red-200">Tidak: ${countTidak}</div>
+                            <div class="p-2 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">Belum: ${countBelum}</div>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonColor: '#2563eb',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Tetap Simpan',
+                cancelButtonText: 'Lengkapi Dulu',
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    allowForceSubmitAbsensi = true;
+                    document.getElementById('form-absensi').requestSubmit();
+                }
+            });
+            return false;
+        }
+
+        rememberAbsensiScroll();
+        return true;
     }
 
     function restoreAbsensiScroll() {

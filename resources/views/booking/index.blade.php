@@ -3,7 +3,7 @@
     $user = Auth::user();
 
     $isAdmin = $user?->isAdmin() ?? false;
-    $canManageAula = $user && ($user->isAdmin() || $user->role === 'pengelola_aula');
+    $canManageAula = $user?->hasRole(['admin', 'pengelola_aula']) ?? false;
     $layout = $isAdmin ? 'layouts.admin' : 'layouts.user';
 @endphp
 

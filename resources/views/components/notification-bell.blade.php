@@ -26,31 +26,35 @@
     </button>
 
     {{-- ═══════════════════════════════════════════════════════════ --}}
-    {{-- MOBILE: Overlay + Panel Full Width                           --}}
+    {{-- MOBILE: Overlay + Panel Full Width (Teleport ke body agar tidak terperangkap sticky transform navbar) --}}
     {{-- ═══════════════════════════════════════════════════════════ --}}
 
-    <div x-show="open"
-         x-cloak
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         @click="open = false"
-         class="sm:hidden fixed inset-0 bg-black/40 z-[9998]">
-    </div>
+    <template x-teleport="body">
+        <div class="sm:hidden">
+            <div x-show="open"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 @click="open = false"
+                 @touchmove.prevent
+                 @wheel.prevent
+                 class="fixed inset-0 bg-black/45 backdrop-blur-[1px] z-[9998] touch-none">
+            </div>
 
-    <div x-show="open"
-         x-cloak
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0 translate-y-4"
-         x-transition:enter-end="opacity-100 translate-y-0"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100 translate-y-0"
-         x-transition:leave-end="opacity-0 translate-y-4"
-         class="sm:hidden fixed z-[9999] bg-white rounded-t-2xl shadow-2xl flex flex-col"
-         style="top: 4rem; left: 0.5rem; right: 0.5rem; max-height: calc(100vh - 5rem);">
+            <div x-show="open"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 translate-y-4"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 translate-y-4"
+                 class="fixed z-[9999] bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-2xl shadow-2xl flex flex-col overscroll-contain"
+                 style="top: 4rem; left: 0.5rem; right: 0.5rem; max-height: calc(100vh - 5rem);">
 
         {{-- Header --}}
         <div class="flex items-center justify-between px-4 py-3 border-b bg-gray-50 rounded-t-2xl flex-shrink-0">
@@ -166,7 +170,9 @@
             <span class="text-xs text-gray-500"
                   x-text="connected ? 'Realtime aktif' : 'Menghubungkan...'"></span>
         </div>
-    </div>
+            </div>
+        </div>
+    </template>
 
     {{-- ═══════════════════════════════════════════════════════════ --}}
     {{-- DESKTOP: Dropdown Compact                                    --}}
@@ -308,6 +314,12 @@ function notifBell() {
             if (this._initialized) return;
             this._initialized = true;
 
+            this.$watch('open', (isOpen) => {
+                const lockScroll = isOpen && window.innerWidth < 640;
+                document.documentElement.style.overflow = lockScroll ? 'hidden' : '';
+                document.body.style.overflow = lockScroll ? 'hidden' : '';
+            });
+
             this.setupAudio();
             this.fetchNotifs();
 
@@ -337,7 +349,7 @@ function notifBell() {
                     this.notifications.unshift(notif);
                     this.unreadCount++;
                     
-                    const silentTypes = ['session_banned'];
+                    const silentTypes = ['session_banned', 'absensi'];
                     if (!silentTypes.includes(notif.type)) {
                         this.playSound();
                     }
@@ -400,7 +412,7 @@ function notifBell() {
         },
 
         // ═══════════════════════════════════════════════════════
-        // AUDIO — cuma prepare, GAK bunyi saat unlock
+        // AUDIO — cuma prepare, GAK pernah bunyi saat unlock/refresh
         // ═══════════════════════════════════════════════════════
         setupAudio() {
             const saved = localStorage.getItem('notification_sound_enabled');
@@ -408,37 +420,44 @@ function notifBell() {
 
             audio = new Audio(this.audioUrl);
             audio.preload = 'auto';
+            audio.muted = true;
             audio.volume = 1.0;
 
             // Perkuat suara custom/default melalui Web Audio API.
-            // Gain 2.5 membuat file custom yang pelan terdengar lebih jelas.
+            // Gain mulai dari 0 agar tidak pernah bocor saat unlock di HP.
             try {
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
                 const source = audioContext.createMediaElementSource(audio);
                 audioGain = audioContext.createGain();
-                audioGain.gain.value = 2.5;
+                audioGain.gain.value = 0;
                 source.connect(audioGain);
                 audioGain.connect(audioContext.destination);
             } catch (error) {
                 console.warn('[Sound] Amplifier tidak tersedia, memakai volume normal:', error);
             }
 
-            // Unlock audio tanpa menghasilkan suara.
+            // Unlock AudioContext memakai buffer hening 1-sample (tanpa memutar file notif).
+            // Di browser HP (iOS/Android), audio.volume=0 diabaikan sehingga audio.play() saat unlock
+            // menyebabkan suara notif bunyi sendiri waktu tap/refresh.
             const events = ['click', 'keydown', 'touchstart'];
             const unlock = () => {
-                if (audioContext?.state === 'suspended') audioContext.resume();
-                audio.volume = 0;
-                audio.play().then(() => {
-                    audio.pause();
-                    audio.currentTime = 0;
-                    audio.volume = 1.0;
-                    events.forEach(ev => document.removeEventListener(ev, unlock));
-                    console.log('[Sound] Audio unlocked');
-                }).catch(() => {
-                    audio.volume = 1.0;
-                });
+                if (audioContext) {
+                    if (audioContext.state === 'suspended') {
+                        audioContext.resume().catch(() => {});
+                    }
+                    try {
+                        const silentBuffer = audioContext.createBuffer(1, 1, 22050);
+                        const silentSource = audioContext.createBufferSource();
+                        silentSource.buffer = silentBuffer;
+                        silentSource.connect(audioContext.destination);
+                        silentSource.start(0);
+                    } catch (e) {
+                        // Abaikan jika browser menolak silent buffer
+                    }
+                }
+                events.forEach(ev => document.removeEventListener(ev, unlock));
             };
-            events.forEach(ev => document.addEventListener(ev, unlock, { once: true }));
+            events.forEach(ev => document.addEventListener(ev, unlock, { once: true, passive: true }));
         },
 
         // ═══════════════════════════════════════════════════════
@@ -454,7 +473,11 @@ function notifBell() {
             }
             lastPlayTime = now;
 
-            if (audioContext?.state === 'suspended') audioContext.resume();
+            if (audioContext?.state === 'suspended') {
+                audioContext.resume().catch(() => {});
+            }
+            if (audioGain) audioGain.gain.value = 2.5;
+            audio.muted = false;
             audio.currentTime = 0;
             audio.volume = 1.0;
             audio.play()
@@ -480,10 +503,12 @@ function notifBell() {
             lastPlayTime = now;
 
             if (audioContext?.state === 'suspended') {
-                audioContext.resume();
+                audioContext.resume().catch(() => {});
             }
+            if (audioGain) audioGain.gain.value = 2.5;
 
             audio.pause();
+            audio.muted = false;
             audio.currentTime = 0;
             audio.volume = 1.0;
             audio.play()
@@ -533,12 +558,6 @@ function notifBell() {
         toggle() {
             this.open = !this.open;
             if (this.open) this.fetchNotifs();
-
-            if (this.open && window.innerWidth < 640) {
-                document.body.style.overflow = 'hidden';
-            } else {
-                document.body.style.overflow = '';
-            }
         },
 
         async openNotif(n) {

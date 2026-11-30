@@ -82,24 +82,23 @@
     .stat-card-persen  { background: linear-gradient(135deg,#3b82f6,#2563eb); box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4); }
     .stat-card-bulan   { background: linear-gradient(135deg,#14b8a6,#0d9488); box-shadow: 0 10px 25px -5px rgba(20, 184, 166, 0.4); }
 
-    /* ===== TOMBOL SCAN (GLASSMORPHISM STYLE) ===== */
+    /* ===== TOMBOL SCAN (HIGH CONTRAST CTA) ===== */
     .bapelit-hero a.btn-scan-absensi {
-        background-color: rgba(255, 255, 255, 0.15);
-        backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        color: #ffffff;
+        background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%) !important;
+        border: 2px solid rgba(255, 255, 255, 0.9) !important;
+        color: #0f766e !important;
         text-decoration: none;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.22), 0 4px 10px -2px rgba(13, 148, 136, 0.25);
     }
     .bapelit-hero a.btn-scan-absensi:hover {
-        background-color: rgba(255, 255, 255, 0.25);
-        transform: translateY(-2px);
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
-        border-color: rgba(255, 255, 255, 0.5);
+        background: #ffffff !important;
+        color: #0d9488 !important;
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 16px 30px -6px rgba(0, 0, 0, 0.28), 0 6px 14px -2px rgba(13, 148, 136, 0.35);
     }
-    .bapelit-hero a.btn-scan-absensi svg { 
-        stroke: #ffffff; 
+    .bapelit-hero a.btn-scan-absensi svg {
+        stroke: #0f766e !important;
     }
 
     /* ===== KALENDER ===== */
@@ -268,15 +267,17 @@
                 </div>
             </div>
             <a href="{{ route('absensi.scan-page') }}"
-               class="btn-scan-absensi inline-flex items-center gap-2.5 px-6 py-3 font-bold rounded-2xl self-start sm:self-auto animate-fade-up delay-100">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                          d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4
-                             m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z
-                             m12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1z
-                             M5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
-                </svg>
-                Scan Absensi
+               class="btn-scan-absensi inline-flex items-center justify-center gap-3 px-6 py-3.5 font-extrabold text-sm sm:text-base rounded-2xl w-full sm:w-auto shrink-0 animate-fade-up delay-100">
+                <span class="w-8 h-8 rounded-xl bg-teal-100 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                              d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4
+                                 m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z
+                                 m12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1z
+                                 M5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                    </svg>
+                </span>
+                <span>Scan Absensi</span>
             </a>
         </div>
     </div>

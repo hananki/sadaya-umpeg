@@ -1,5 +1,5 @@
 @php
-    $isAdmin = Auth::user()?->isAdmin() ?? false;
+    $isAdmin = Auth::user()?->canManageKendaraan() ?? false;
     $layout = $isAdmin ? 'layouts.admin' : 'layouts.user';
 @endphp
 

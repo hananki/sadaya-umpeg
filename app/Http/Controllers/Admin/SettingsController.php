@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BannedLoginSession;
 use App\Models\ChatbotTemplate;
+use App\Models\ChatHistory;
 use App\Models\LoginHistory;
 use App\Models\Setting;
 use App\Models\User;
@@ -24,8 +25,10 @@ class SettingsController extends Controller
     public function index()
     {
         $templates = ChatbotTemplate::latest()->get();
+        $chatHistoryCount = ChatHistory::count();
+        $chatHistoryAccounts = ChatHistory::whereNotNull('user_id')->distinct('user_id')->count('user_id');
 
-        return view('admin.settings.index', compact('templates'));
+        return view('admin.settings.index', compact('templates', 'chatHistoryCount', 'chatHistoryAccounts'));
     }
 
     /**
@@ -97,6 +100,41 @@ class SettingsController extends Controller
         $template->delete();
 
         return back()->with('success', 'Template berhasil dihapus.');
+    }
+
+    /**
+     * Hapus Riwayat Percakapan Chatbot (Semua Akun) oleh Admin
+     */
+    public function clearChatbotHistory(Request $request)
+    {
+        $mode = $request->input('mode', 'all'); // 'all' atau 'old'
+
+        if ($mode === 'old') {
+            $deleted = ChatHistory::where('created_at', '<=', now()->subDays(30))->delete();
+            $message = $deleted > 0
+                ? "Berhasil menghapus {$deleted} riwayat chat (> 30 hari) dari semua akun."
+                : 'Tidak ada riwayat chat yang berusia lebih dari 30 hari.';
+        } else {
+            $deleted = ChatHistory::count();
+            ChatHistory::truncate();
+            $message = $deleted > 0
+                ? "Seluruh riwayat chat dari semua akun ({$deleted} pesan) berhasil dihapus."
+                : 'Riwayat chat sudah kosong.';
+        }
+
+        $remaining = ChatHistory::count();
+        $remainingAccounts = ChatHistory::whereNotNull('user_id')->distinct('user_id')->count('user_id');
+
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'remaining' => $remaining,
+                'remaining_accounts' => $remainingAccounts,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 
     /**

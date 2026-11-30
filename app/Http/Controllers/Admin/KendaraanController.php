@@ -18,8 +18,8 @@ class KendaraanController extends Controller
     {
         $query = Kendaraan::query()->with(['pajakTahunanAktif', 'pajakLimaTahunanAktif', 'user']);
         
-        // Semua user bisa melihat semua kendaraan
-        $isAdmin = $request->user()->role === 'admin';
+        // Semua user bisa melihat semua kendaraan; admin & pengelola_kendaraan bisa kelola/edit
+        $isAdmin = $request->user()?->canManageKendaraan() ?? false;
         
         $query->when($request->filled('search'), function ($query) use ($request) {
             $search = $request->string('search')->toString();
@@ -70,8 +70,8 @@ class KendaraanController extends Controller
     {
         $kendaraan = Kendaraan::with(['pajakTahunanAktif', 'pajakLimaTahunanAktif', 'pajakKendaraan', 'user'])->findOrFail($id);
         
-        // Semua user bisa lihat semua kendaraan, tapi nomor rangka hanya untuk pemakai + admin
-        $isAdmin = request()->user()->role === 'admin';
+        // Semua user bisa lihat semua kendaraan, tapi nomor rangka hanya untuk pemakai + admin/pengelola_kendaraan
+        $isAdmin = request()->user()?->canManageKendaraan() ?? false;
         $isPemakai = $kendaraan->user_id === request()->user()->id;
         $canSeeNomorRangka = $isAdmin || $isPemakai;
 

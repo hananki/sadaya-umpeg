@@ -170,8 +170,18 @@ class ChatbotController extends Controller
 
     public function clearHistory(Request $request)
     {
+        $userId = Auth::id();
         $sessionId = $request->session()->getId();
-        ChatHistory::where('session_id', $sessionId)->delete();
+
+        if ($userId !== null) {
+            ChatHistory::where('user_id', $userId)
+                ->orWhere(function ($query) use ($sessionId) {
+                    $query->whereNull('user_id')->where('session_id', $sessionId);
+                })
+                ->delete();
+        } else {
+            ChatHistory::where('session_id', $sessionId)->delete();
+        }
 
         return response()->json(['success' => true, 'message' => 'History dibersihkan.']);
     }

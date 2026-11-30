@@ -76,6 +76,7 @@
                         <option value="pengelola_surat" {{ request('role') === 'pengelola_surat' ? 'selected' : '' }}>Pengelola Surat</option>
                         <option value="pengelola_aula" {{ request('role') === 'pengelola_aula' ? 'selected' : '' }}>Pengelola Aula</option>
                         <option value="pengelola_absensi" {{ request('role') === 'pengelola_absensi' ? 'selected' : '' }}>Pengelola Absensi</option>
+                        <option value="pengelola_kendaraan" {{ request('role') === 'pengelola_kendaraan' ? 'selected' : '' }}>Pengelola Kendaraan</option>
                     </select>
                 </div>
                 <div class="sm:col-span-1 xl:col-span-2">
@@ -152,17 +153,21 @@
                                 <div class="text-sm font-bold text-slate-900 leading-tight truncate">{{ $u->name }}</div>
                                 <div class="text-xs text-slate-500 truncate flex items-center gap-1 mt-0.5"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg> {{ $u->email ?? ($u->username ? '@'.$u->username : '-') }}</div>
                                 <div class="flex flex-wrap gap-1.5 mt-2">
-                                    @if($u->role === 'admin')
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Admin</span>
-                                    @elseif($u->role === 'pengelola_surat')
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Pengelola Surat</span>
-                                    @elseif($u->role === 'pengelola_aula')
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Pengelola Aula</span>
-                                    @elseif($u->role === 'pengelola_absensi')
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-pink-50 text-pink-700 border border-pink-200">Pengelola Absensi</span>
-                                    @else
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">User</span>
-                                    @endif
+                                    @foreach($u->getRolesList() as $uRole)
+                                        @if($uRole === 'admin')
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Admin</span>
+                                        @elseif($uRole === 'pengelola_surat')
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Pengelola Surat</span>
+                                        @elseif($uRole === 'pengelola_aula')
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Pengelola Aula</span>
+                                        @elseif($uRole === 'pengelola_absensi')
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-pink-50 text-pink-700 border border-pink-200">Pengelola Absensi</span>
+                                        @elseif($uRole === 'pengelola_kendaraan')
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Pengelola Kendaraan</span>
+                                        @else
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">User</span>
+                                        @endif
+                                    @endforeach
                                     @if($u->status === 'aktif')
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Aktif</span>
                                     @else
@@ -253,17 +258,23 @@
                             <td class="px-4 py-4 text-sm text-slate-700 max-w-[180px] truncate" title="{{ $u->jabatan }}">{{ $u->jabatan ?: '-' }}</td>
                             <td class="px-4 py-4 text-center">@if($u->golongan)<span class="inline-flex px-2 py-1 rounded-md text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">{{ $u->golongan }}</span>@else<span class="text-slate-300">-</span>@endif</td>
                             <td class="px-4 py-4 text-center">
-                                @if($u->role === 'admin')
-                                    <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">Admin</span>
-                                @elseif($u->role === 'pengelola_surat')
-                                    <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Pengelola Surat</span>
-                                @elseif($u->role === 'pengelola_aula')
-                                    <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Pengelola Aula</span>
-                                @elseif($u->role === 'pengelola_absensi')
-                                    <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200">Pengelola Absensi</span>
-                                @else
-                                    <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">User </span>
-                                @endif
+                                <div class="flex flex-wrap items-center justify-center gap-1">
+                                    @foreach($u->getRolesList() as $uRole)
+                                        @if($uRole === 'admin')
+                                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">Admin</span>
+                                        @elseif($uRole === 'pengelola_surat')
+                                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Pengelola Surat</span>
+                                        @elseif($uRole === 'pengelola_aula')
+                                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Pengelola Aula</span>
+                                        @elseif($uRole === 'pengelola_absensi')
+                                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200">Pengelola Absensi</span>
+                                        @elseif($uRole === 'pengelola_kendaraan')
+                                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Pengelola Kendaraan</span>
+                                        @else
+                                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">User</span>
+                                        @endif
+                                    @endforeach
+                                </div>
                             </td>
                             <td class="px-4 py-4 text-center">@if($u->status === 'aktif')<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Aktif</span>@else<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Nonaktif</span>@endif</td>
                             <td class="px-3 py-3 whitespace-nowrap">

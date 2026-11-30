@@ -19,7 +19,7 @@ class RoleMiddleware
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
         // Jika user belum login, atau role-nya tidak ada di daftar yang diizinkan
-        if (!$request->user() || !in_array($request->user()->role, $roles)) {
+        if (! $request->user() || ! $request->user()->hasRole($roles)) {
             abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
 

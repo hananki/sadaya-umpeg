@@ -28,12 +28,23 @@ Route::get('/', function (Request $request) {
     $user = $request->user();
 
     if ($user !== null) {
-        return match ($user->role) {
-            'pengelola_surat' => redirect()->route('admin.kelolasurat.index'),
-            'pengelola_aula' => redirect()->route('admin.kelolabooking.index'),
-            'pengelola_absensi' => redirect()->route('admin.absensi.index'),
-            default => redirect()->route('admin.dashboard.index'),
-        };
+        if ($user->isAdmin()) {
+            return redirect()->route('admin.dashboard.index');
+        }
+        if ($user->isPengelolaSurat()) {
+            return redirect()->route('admin.kelolasurat.index');
+        }
+        if ($user->isPengelolaAula()) {
+            return redirect()->route('admin.kelolabooking.index');
+        }
+        if ($user->isPengelolaAbsensi()) {
+            return redirect()->route('admin.absensi.index');
+        }
+        if ($user->isPengelolaKendaraan()) {
+            return redirect()->route('admin.kendaraan.index');
+        }
+
+        return redirect()->route('admin.dashboard.index');
     }
 
     return redirect()->route('admin.dashboard.index');
@@ -187,6 +198,7 @@ Route::middleware(['auth', 'cek.status', 'role:admin'])
         Route::post('/pengaturan/chatbot', [SettingsController::class, 'storeTemplate'])->name('settings.chatbot.store');
         Route::put('/pengaturan/chatbot/{template}', [SettingsController::class, 'updateTemplate'])->name('settings.chatbot.update');
         Route::delete('/pengaturan/chatbot/{template}', [SettingsController::class, 'destroyTemplate'])->name('settings.chatbot.destroy');
+        Route::delete('/pengaturan/chatbot-history', [SettingsController::class, 'clearChatbotHistory'])->name('settings.chatbot-history.clear');
         Route::put('/pengaturan/suara', [SettingsController::class, 'updateGeneral'])->name('settings.general.update');
         Route::post('/pengaturan/suara/reset', [SettingsController::class, 'resetSound'])->name('settings.sound.reset');
         Route::delete('/pengaturan/sesi/semua', [SettingsController::class, 'destroyAllSessions'])->name('settings.sessions.destroy-all');
@@ -203,16 +215,6 @@ Route::middleware(['auth', 'cek.status', 'role:admin'])
         Route::get('/pengaturan/google-drive/callback', [SettingsController::class, 'driveCallback'])->name('settings.drive.callback');
         Route::post('/pengaturan/google-drive/test', [SettingsController::class, 'testDrive'])->name('settings.drive.test');
 
-        // ===== PAJAK KENDARAAN (ADMIN) =====
-        Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan.index');
-        Route::get('/kendaraan/create', [KendaraanController::class, 'create'])->name('kendaraan.create');
-        Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
-        Route::post('/kendaraan/pajak/{pajakId}/tandai-bayar', [KendaraanController::class, 'tandaiBayar'])->name('kendaraan.tandai-bayar');
-        Route::get('/kendaraan/{id}/edit', [KendaraanController::class, 'edit'])->name('kendaraan.edit');
-        Route::get('/kendaraan/{id}', [KendaraanController::class, 'show'])->name('kendaraan.show');
-        Route::put('/kendaraan/{id}', [KendaraanController::class, 'update'])->name('kendaraan.update');
-        Route::delete('/kendaraan/{id}', [KendaraanController::class, 'destroy'])->name('kendaraan.destroy');
-
         // ===== KELOLA AKUN =====
         Route::get('/kelolaakun', [UserController::class, 'index'])->name('kelolaakun.index');
         Route::get('/kelolaakun/create', [UserController::class, 'create'])->name('kelolaakun.create');
@@ -227,6 +229,9 @@ Route::middleware(['auth', 'cek.status', 'role:admin,pengelola_surat'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        // ===== DASHBOARD PENGELOLA SURAT =====
+        Route::get('/dashboard/surat', [DashboardController::class, 'surat'])->name('dashboard.surat');
+
         // ===== KELOLA SURAT =====
         Route::get('/kelolasurat', [AdminSuratController::class, 'index'])->name('kelolasurat.index');
         Route::get('/kelolasurat/export', [AdminSuratController::class, 'export'])->name('kelolasurat.export');
@@ -244,6 +249,9 @@ Route::middleware(['auth', 'cek.status', 'role:admin,pengelola_aula'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        // ===== DASHBOARD PENGELOLA AULA =====
+        Route::get('/dashboard/aula', [DashboardController::class, 'aula'])->name('dashboard.aula');
+
         // ===== KELOLA AULA (MASTER DATA) =====
         Route::post('/aula/{id}/toggle-status', [AulaController::class, 'toggleStatus'])->name('aula.toggle-status');
         Route::post('/aula/{id}/delete-photos', [AulaController::class, 'deletePhotos'])->name('aula.delete-photos');
@@ -267,6 +275,9 @@ Route::middleware(['auth', 'cek.status', 'role:admin,pengelola_absensi'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        // ===== DASHBOARD PENGELOLA ABSENSI =====
+        Route::get('/dashboard/absensi', [DashboardController::class, 'absensi'])->name('dashboard.absensi');
+
         // ===== KELOLA PEGAWAI =====
         Route::get('/pegawai', [AbsensiController::class, 'pegawai'])->name('pegawai.index');
 
@@ -283,4 +294,23 @@ Route::middleware(['auth', 'cek.status', 'role:admin,pengelola_absensi'])
         Route::post('/absensi/{id}/kehadiran', [AbsensiController::class, 'updateKehadiran'])->name('absensi.update-kehadiran');
         Route::post('/absensi/{id}/lock', [AbsensiController::class, 'lock'])->name('absensi.lock');
         Route::delete('/absensi/{id}', [AbsensiController::class, 'destroy'])->name('absensi.destroy');
+    });
+
+// 5. RUTE PENGELOLA KENDARAAN (Admin & Pengelola Kendaraan)
+Route::middleware(['auth', 'cek.status', 'role:admin,pengelola_kendaraan'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        // ===== DASHBOARD PENGELOLA KENDARAAN =====
+        Route::get('/dashboard/kendaraan', [DashboardController::class, 'kendaraan'])->name('dashboard.kendaraan');
+
+        // ===== PAJAK KENDARAAN (ADMIN & PENGELOLA KENDARAAN) =====
+        Route::get('/kendaraan', [KendaraanController::class, 'index'])->name('kendaraan.index');
+        Route::get('/kendaraan/create', [KendaraanController::class, 'create'])->name('kendaraan.create');
+        Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
+        Route::post('/kendaraan/pajak/{pajakId}/tandai-bayar', [KendaraanController::class, 'tandaiBayar'])->name('kendaraan.tandai-bayar');
+        Route::get('/kendaraan/{id}/edit', [KendaraanController::class, 'edit'])->name('kendaraan.edit');
+        Route::get('/kendaraan/{id}', [KendaraanController::class, 'show'])->name('kendaraan.show');
+        Route::put('/kendaraan/{id}', [KendaraanController::class, 'update'])->name('kendaraan.update');
+        Route::delete('/kendaraan/{id}', [KendaraanController::class, 'destroy'])->name('kendaraan.destroy');
     });

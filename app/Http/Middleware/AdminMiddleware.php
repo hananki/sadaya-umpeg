@@ -20,8 +20,8 @@ class AdminMiddleware
 
         $user = Auth::user();
 
-        // Cek admin langsung dari property (mendukung legacy & new structure)
-        if (! ($user->role === 'admin' || $user->is_admin === true)) {
+        // Cek admin (mendukung multi-role, legacy role, dan is_admin)
+        if (! $user->isAdmin()) {
             abort(403, 'Unauthorized access. Admin only.');
         }
 

@@ -48,7 +48,12 @@ class UserController extends Controller
 
                 return $q->where('jabatan', $jabatan);
             })
-            ->when($filterRole, fn ($q, $role) => $q->where('role', $role))
+            ->when($filterRole, function ($q, $role) {
+                return $q->where(function ($sub) use ($role) {
+                    $sub->where('role', $role)
+                        ->orWhereJsonContains('roles', $role);
+                });
+            })
             ->when($filterStatus, fn ($q, $status) => $q->where('status', $status))
             ->orderBy('bidang')
             ->orderBy('name')
@@ -116,11 +121,15 @@ class UserController extends Controller
             'whatsapp' => 'nullable|string|max:20',
             'jabatan' => 'nullable|string|max:255',
             'golongan' => 'nullable|string|max:50',
-            'role' => ['required', 'string', Rule::in(['user', 'admin', 'pengelola_surat', 'pengelola_aula', 'pengelola_absensi'])],
+            'roles' => ['required', 'array', 'min:1'],
+            'roles.*' => ['string', Rule::in(['user', 'admin', 'pengelola_surat', 'pengelola_aula', 'pengelola_absensi', 'pengelola_kendaraan'])],
             'bidang' => 'nullable|string|max:255',
             'status' => 'required|in:aktif,nonaktif',
             'password' => 'nullable|string|min:8|confirmed',
         ]);
+
+        $roles = array_values(array_unique($validated['roles']));
+        $primaryRole = $this->resolvePrimaryRole($roles);
 
         User::create([
             'name' => $validated['name'],
@@ -130,12 +139,13 @@ class UserController extends Controller
             'whatsapp' => $validated['whatsapp'] ?? null,
             'jabatan' => $validated['jabatan'] ?? null,
             'golongan' => $validated['golongan'] ?? null,
-            'role' => $validated['role'],
+            'role' => $primaryRole,
+            'roles' => $roles,
             'bidang' => $validated['bidang'] ?? null,
             'status' => $validated['status'],
             'password' => ! empty($validated['password']) ? $validated['password'] : null,
             // Jika role adalah admin, set is_admin = true
-            'is_admin' => $validated['role'] === 'admin',
+            'is_admin' => in_array('admin', $roles, true),
         ]);
 
         return redirect()
@@ -172,11 +182,15 @@ class UserController extends Controller
             'whatsapp' => 'nullable|string|max:20',
             'jabatan' => 'nullable|string|max:255',
             'golongan' => 'nullable|string|max:50',
-            'role' => ['required', 'string', Rule::in(['user', 'admin', 'pengelola_surat', 'pengelola_aula', 'pengelola_absensi'])],
+            'roles' => ['required', 'array', 'min:1'],
+            'roles.*' => ['string', Rule::in(['user', 'admin', 'pengelola_surat', 'pengelola_aula', 'pengelola_absensi', 'pengelola_kendaraan'])],
             'bidang' => 'nullable|string|max:255',
             'status' => 'required|in:aktif,nonaktif',
             'password' => 'nullable|string|min:8|confirmed',
         ]);
+
+        $roles = array_values(array_unique($validated['roles']));
+        $primaryRole = $this->resolvePrimaryRole($roles);
 
         $user->name = $validated['name'];
         $user->username = $validated['username'] ?? null;
@@ -185,11 +199,12 @@ class UserController extends Controller
         $user->whatsapp = $validated['whatsapp'] ?? null;
         $user->jabatan = $validated['jabatan'] ?? null;
         $user->golongan = $validated['golongan'] ?? null;
-        $user->role = $validated['role'];
+        $user->role = $primaryRole;
+        $user->roles = $roles;
         $user->bidang = $validated['bidang'] ?? null;
         $user->status = $validated['status'];
         // Jika role adalah admin, set is_admin = true
-        $user->is_admin = $validated['role'] === 'admin';
+        $user->is_admin = in_array('admin', $roles, true);
 
         // Update password hanya kalau diisi
         if (! empty($validated['password'])) {
@@ -222,5 +237,25 @@ class UserController extends Controller
         return redirect()
             ->route('admin.kelolaakun.index')
             ->with('success', 'Akun berhasil dihapus!');
+    }
+
+    /**
+     * Menentukan primary role untuk kolom legacy `role` dari daftar multi-role.
+     *
+     * @param  array<int, string>  $roles
+     */
+    private function resolvePrimaryRole(array $roles): string
+    {
+        if (in_array('admin', $roles, true)) {
+            return 'admin';
+        }
+
+        foreach ($roles as $role) {
+            if ($role !== 'user') {
+                return $role;
+            }
+        }
+
+        return $roles[0] ?? 'user';
     }
 }

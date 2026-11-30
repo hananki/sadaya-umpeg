@@ -8,6 +8,10 @@
     <div class="bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl shadow-lg p-6 sm:p-8 relative overflow-hidden">
         <div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-white/10 pointer-events-none rotate-anim"></div>
         <div class="relative z-10">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/20 text-white backdrop-blur-sm border border-white/25 mb-3">
+                <span class="w-2 h-2 rounded-full bg-amber-200"></span>
+                Dashboard Role · Pengelola Surat
+            </span>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Dashboard Pengelola Surat</h1>
             <p class="text-sm sm:text-base text-amber-50 mt-1.5">Selamat datang, <strong>{{ Auth::user()->name }}</strong>! Berikut ringkasan surat yang dibuat.</p>
         </div>

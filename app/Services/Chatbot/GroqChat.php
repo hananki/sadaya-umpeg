@@ -84,8 +84,8 @@ class GroqChat
         $live = $isGptOss && ! $isAction && ! $isInternalQuery;
 
         try {
-            // [OPTIMIZATION] Ambil history dengan urutan ASC agar alur waktu logis bagi AI
-            $history = ChatHistory::recentForSession($sessionId, self::HISTORY_LIMIT);
+            // Ambil history per akun (dengan fallback session_id jika guest) dalam urutan kronologis
+            $history = ChatHistory::recentForAccount($userId, $sessionId, self::HISTORY_LIMIT);
 
             // Hapus duplikat pesan user terakhir jika ada (mencegah pengulangan)
             if (! empty($history) && end($history)['role'] === 'user' && end($history)['content'] === $message) {
@@ -398,9 +398,10 @@ class GroqChat
             $arguments = is_array($arguments) ? $arguments : [];
 
             if (str_starts_with($functionName, 'create_')) {
-                $dedupKey = 'chatbot:tool:dedup:'.$sessionId.':'.$functionName.':'.md5(json_encode($arguments));
+                $dedupKey = 'chatbot:tool:dedup:'.($userId ?? $sessionId).':'.$functionName.':'.md5(json_encode($arguments));
                 if (Cache::has($dedupKey)) {
                     Log::warning('[Chatbot] Duplicate create_ call blocked', [
+                        'user_id' => $userId,
                         'session' => $sessionId,
                         'tool' => $functionName,
                         'args' => $arguments,
@@ -441,7 +442,7 @@ class GroqChat
                     'result' => $resultArr,
                 ]);
                 if (str_starts_with($functionName, 'create_')) {
-                    $dedupKey = 'chatbot:tool:dedup:'.$sessionId.':'.$functionName.':'.md5(json_encode($arguments));
+                    $dedupKey = 'chatbot:tool:dedup:'.($userId ?? $sessionId).':'.$functionName.':'.md5(json_encode($arguments));
                     Cache::forget($dedupKey);
                 }
             }

@@ -3,8 +3,8 @@
     $user = Auth::user();
     $currentRole = $user?->role ?? 'user';
     
-    // Tentukan layout berdasarkan role (Admin & 3 Pengelola pakai layout admin)
-    $isPanelUser = in_array($currentRole, ['admin', 'pengelola_surat', 'pengelola_aula', 'pengelola_absensi']);
+    // Tentukan layout berdasarkan role (Admin & Pengelola pakai layout admin)
+    $isPanelUser = $user?->hasAnyPengelolaRole() ?? false;
     $layout = $isPanelUser ? 'layouts.admin' : 'layouts.user';
 
     // Map status → pesan
@@ -150,19 +150,23 @@
                     <div class="text-center mt-6 relative z-0"> {{-- mt-6 memberi jarak agar tidak tertimpa --}}
                         <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight break-words">{{ $user->name }}</h2>
                         
-                        {{-- Badge Role Dinamis --}}
-                        <div class="mt-3 flex justify-center">
-                            @if($currentRole === 'admin')
-                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-bold uppercase tracking-wide">Admin</span>
-                            @elseif($currentRole === 'pengelola_surat')
-                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold uppercase tracking-wide">Pengelola Surat</span>
-                            @elseif($currentRole === 'pengelola_aula')
-                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold uppercase tracking-wide">Pengelola Aula</span>
-                            @elseif($currentRole === 'pengelola_absensi')
-                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-200 text-xs font-bold uppercase tracking-wide">Pengelola Absensi</span>
-                            @else
-                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold uppercase tracking-wide">User Biasa</span>
-                            @endif
+                        {{-- Badge Role Dinamis (Multi-Role) --}}
+                        <div class="mt-3 flex flex-wrap justify-center gap-1.5">
+                            @foreach($user->getRolesList() as $uRole)
+                                @if($uRole === 'admin')
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-bold uppercase tracking-wide">Admin</span>
+                                @elseif($uRole === 'pengelola_surat')
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold uppercase tracking-wide">Pengelola Surat</span>
+                                @elseif($uRole === 'pengelola_aula')
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold uppercase tracking-wide">Pengelola Aula</span>
+                                @elseif($uRole === 'pengelola_absensi')
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-200 text-xs font-bold uppercase tracking-wide">Pengelola Absensi</span>
+                                @elseif($uRole === 'pengelola_kendaraan')
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold uppercase tracking-wide">Pengelola Kendaraan</span>
+                                @else
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold uppercase tracking-wide">User Biasa</span>
+                                @endif
+                            @endforeach
                         </div>
                     </div>
 

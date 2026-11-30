@@ -72,19 +72,29 @@ class LoginController extends Controller
             $request->session()->regenerate();
             $request->session()->put('login_started_at', now()->timestamp);
 
+            /** @var \App\Models\User $user */
             $user = Auth::user();
-            $role = $user->role;
 
             // ==========================================
-            // REDIRECT BERDASARKAN ROLE
+            // REDIRECT BERDASARKAN ROLE (MENDUKUNG MULTI-ROLE)
             // ==========================================
-            return match ($role) {
-                'admin' => redirect()->route('admin.dashboard.index'),
-                'pengelola_surat' => redirect()->route('admin.kelolasurat.index'),
-                'pengelola_aula' => redirect()->route('admin.kelolabooking.index'),
-                'pengelola_absensi' => redirect()->route('admin.absensi.index'),
-                default => redirect()->route('admin.dashboard.index'), // User biasa ke dashboard
-            };
+            if ($user->isAdmin()) {
+                return redirect()->route('admin.dashboard.index');
+            }
+            if ($user->isPengelolaSurat()) {
+                return redirect()->route('admin.kelolasurat.index');
+            }
+            if ($user->isPengelolaAula()) {
+                return redirect()->route('admin.kelolabooking.index');
+            }
+            if ($user->isPengelolaAbsensi()) {
+                return redirect()->route('admin.absensi.index');
+            }
+            if ($user->isPengelolaKendaraan()) {
+                return redirect()->route('admin.kendaraan.index');
+            }
+
+            return redirect()->route('admin.dashboard.index');
         }
 
         return back()->withErrors([

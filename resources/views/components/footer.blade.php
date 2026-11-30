@@ -1,7 +1,9 @@
 @php
     /** @var \App\Models\User|null $user */
     $user = Auth::user();
-    $isAdmin = $user && ($user->role === 'admin' || $user->is_admin === true);
+    $isAdmin = $user?->isAdmin() ?? false;
+    $isPanelUser = $user?->hasAnyPengelolaRole() ?? false;
+    $panelTitle = $isAdmin ? 'Menu Admin' : 'Menu Pengelola';
 @endphp
 
 <footer class="bg-gradient-to-r from-green-500 via-teal-600 to-blue-600 dark:bg-black dark:from-black dark:via-neutral-950 dark:to-black dark:border-t dark:border-neutral-900 mt-auto text-white">
@@ -10,7 +12,7 @@
         {{-- ═══════════════════════════════════════════ --}}
         {{-- BARIS UTAMA: Brand + Menu                        --}}
         {{-- ═══════════════════════════════════════════ --}}
-        <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 {{ $isPanelUser ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }}">
 
             {{-- KOLOM 1: BRAND --}}
             <div class="lg:col-span-1">
@@ -31,48 +33,105 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                     </svg>
-                    Tanya Admin asisten
+                    Tanya Asisten AI
                 </button>
             </div>
 
-            {{-- KOLOM 2: MENU ADMIN (khusus admin) --}}
+            {{-- KOLOM 2: MENU ADMIN & PENGELOLA (sesuai role) --}}
             @auth
-                @if($isAdmin)
+                @if($isPanelUser)
                     <div>
                         <h3 class="text-sm font-semibold text-white uppercase tracking-wider">
-                            Menu Admin
+                            {{ $panelTitle }}
                         </h3>
                         <ul class="mt-3 space-y-2 text-sm">
                             <li>
-                                <a href="{{ route('admin.aula.index') }}"
-                                   class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.aula.*') ? 'text-white font-bold' : '' }}">
-                                    Kelola Aula
+                                <a href="{{ route('admin.dashboard.index') }}"
+                                   class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.index') ? 'text-white font-bold' : '' }}">
+                                    Dashboard Utama
                                 </a>
                             </li>
-                            <li>
-                                <a href="{{ route('admin.kelolabooking.index') }}"
-                                   class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kelolabooking.*') ? 'text-white font-bold' : '' }}">
-                                    Kelola Booking
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ route('admin.kelolasurat.index') }}"
-                                   class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kelolasurat.*') ? 'text-white font-bold' : '' }}">
-                                    Kelola Surat
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ route('admin.kelolaakun.index') }}"
-                                   class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kelolaakun.*') ? 'text-white font-bold' : '' }}">
-                                    Kelola Akun
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ route('admin.absensi.index') }}"
-                                   class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.absensi.*') ? 'text-white font-bold' : '' }}">
-                                    Kelola Absensi
-                                </a>
-                            </li>
+
+                            @if($user?->hasRole(['admin', 'pengelola_surat']))
+                                <li>
+                                    <a href="{{ route('admin.dashboard.surat') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.surat') ? 'text-white font-bold' : '' }}">
+                                        Dashboard Surat
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('admin.kelolasurat.index') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kelolasurat.*') ? 'text-white font-bold' : '' }}">
+                                        Kelola Surat
+                                    </a>
+                                </li>
+                            @endif
+
+                            @if($user?->hasRole(['admin', 'pengelola_aula']))
+                                <li>
+                                    <a href="{{ route('admin.dashboard.aula') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.aula') ? 'text-white font-bold' : '' }}">
+                                        Dashboard Aula
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('admin.kelolabooking.index') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kelolabooking.*') ? 'text-white font-bold' : '' }}">
+                                        Kelola Booking
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('admin.aula.index') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.aula.*') ? 'text-white font-bold' : '' }}">
+                                        Kelola Aula
+                                    </a>
+                                </li>
+                            @endif
+
+                            @if($user?->hasRole(['admin', 'pengelola_absensi']))
+                                <li>
+                                    <a href="{{ route('admin.dashboard.absensi') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.absensi') ? 'text-white font-bold' : '' }}">
+                                        Dashboard Absensi
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('admin.absensi.index') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.absensi.*') ? 'text-white font-bold' : '' }}">
+                                        Kelola Absensi
+                                    </a>
+                                </li>
+                            @endif
+
+                            @if($user?->hasRole(['admin', 'pengelola_kendaraan']))
+                                <li>
+                                    <a href="{{ route('admin.dashboard.kendaraan') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.kendaraan') ? 'text-white font-bold' : '' }}">
+                                        Dashboard Kendaraan
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('admin.kendaraan.index') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kendaraan.*') ? 'text-white font-bold' : '' }}">
+                                        Kelola Kendaraan
+                                    </a>
+                                </li>
+                            @endif
+
+                            @if($isAdmin)
+                                <li>
+                                    <a href="{{ route('admin.kelolaakun.index') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kelolaakun.*') ? 'text-white font-bold' : '' }}">
+                                        Kelola Akun
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('admin.settings.index') }}"
+                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.settings.*') ? 'text-white font-bold' : '' }}">
+                                        Pengaturan Sistem
+                                    </a>
+                                </li>
+                            @endif
                         </ul>
                     </div>
                 @endif
@@ -82,9 +141,15 @@
             @auth
                 <div>
                     <h3 class="text-sm font-semibold text-white uppercase tracking-wider">
-                        Menu
+                        Menu User
                     </h3>
                     <ul class="mt-3 space-y-2 text-sm">
+                        <li>
+                            <a href="{{ route('admin.dashboard.index') }}"
+                               class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.index') ? 'text-white font-bold' : '' }}">
+                                Dashboard
+                            </a>
+                        </li>
                         <li>
                             <a href="{{ route('booking.index') }}"
                                class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('booking.*') ? 'text-white font-bold' : '' }}">
@@ -101,6 +166,12 @@
                             <a href="{{ route('surat.index') }}"
                                class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('surat.*') ? 'text-white font-bold' : '' }}">
                                 Ambil Surat
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('kendaraan.index') }}"
+                               class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('kendaraan.*', 'admin.kendaraan.*') ? 'text-white font-bold' : '' }}">
+                                Pajak Kendaraan
                             </a>
                         </li>
                         <li>

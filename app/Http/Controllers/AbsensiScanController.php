@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\AbsensiHadir;
 use App\Models\AbsensiDetail;
 use App\Models\AbsensiSesi;
 use Carbon\Carbon;
@@ -102,16 +101,13 @@ class AbsensiScanController extends Controller
         }
 
         // ============================================
-        // Update ke HADIR
+        // Update ke HADIR (tanpa kirim notifikasi / suara)
         // ============================================
         $detail->update([
             'status_kehadiran' => 'hadir',
             'waktu_absen' => now(),
             'keterangan' => null,
         ]);
-
-        // Kirim notif ke admin, pengelola_absensi, dan user yang hadir
-        broadcast(new AbsensiHadir($detail->fresh(['user', 'sesi'])));
 
         return view('presensi.scan-result', [
             'status' => 'success',
@@ -196,16 +192,13 @@ class AbsensiScanController extends Controller
         }
 
         // ============================================
-        // Update kehadiran
+        // Update kehadiran (tanpa kirim notifikasi / suara)
         // ============================================
         $detail->update([
             'status_kehadiran' => 'hadir',
             'waktu_absen' => now(),
             'keterangan' => null,
         ]);
-
-        // Kirim notif ke admin, pengelola_absensi, dan user yang hadir
-        broadcast(new AbsensiHadir($detail->fresh(['user', 'sesi'])));
 
         return response()->json([
             'success' => true,
