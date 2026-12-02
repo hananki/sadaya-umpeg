@@ -1,58 +1,117 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SADAYA UMPEG (Pojok Bapelit)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web layanan administrasi umum dan kepegawaian berbasis Laravel untuk pengelolaan **Booking Aula**, **Layanan Surat**, **Absensi QR Code**, **Pajak Kendaraan Dinas**, **Notifikasi Realtime**, dan **Asisten AI**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Multi-Role & Manajemen Akun
+- Mendukung **multi-role** pada satu akun (`user`, `admin`, `pengelola_surat`, `pengelola_aula`, `pengelola_absensi`, `pengelola_kendaraan`).
+- Pengelolaan akun pegawai, status aktif/nonaktif, filter bidang/jabatan/role, serta manajemen sesi perangkat dan riwayat login.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Dashboard Utama & Dashboard Khusus Role
+- **Dashboard Utama** (`/admin/dashboard`): ringkasan sistem yang dapat diakses oleh seluruh role.
+- **Dashboard Pengelola Surat** (`/admin/dashboard/surat`): statistik surat harian, mingguan, bulanan, tahunan, dan 5 surat terakhir.
+- **Dashboard Pengelola Aula** (`/admin/dashboard/aula`): ringkasan booking menunggu, disetujui, selesai, dan aula paling sering digunakan.
+- **Dashboard Pengelola Absensi** (`/admin/dashboard/absensi`): statistik kehadiran, grafik 7 hari terakhir, distribusi absensi, dan daftar pegawai belum absen.
+- **Dashboard Pajak Kendaraan** (`/admin/dashboard/kendaraan`): ringkasan kendaraan aktif/nonaktif, pajak terlambat, pajak jatuh tempo $\le$ 30 hari, dan pajak lunas bulan ini.
 
-## Learning Laravel
+### 3. Booking Aula & Kalender Ketersediaan
+- Pemesanan aula berdasarkan sesi (`pagi`, `siang`, `seharian`) dengan pengecekan bentrok jadwal otomatis.
+- Kalender interaktif yang membedakan booking sebagian sesi dan booking seharian penuh.
+- Persetujuan, penolakan, penyelesaian booking oleh admin/pengelola aula, serta sinkronisasi status selesai otomatis untuk booking yang telah melewati jadwalnya.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### 4. Pengelolaan Surat & Google Drive
+- Pembuatan dan pengambilan nomor surat oleh pegawai.
+- Pengelolaan arsip surat, pengaturan format surat, ekspor data, serta integrasi upload ke Google Drive (OAuth 2.0).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 5. Absensi & Presensi QR Code
+- Pembuatan sesi absensi dengan pilihan preset (`Ice Breaking`, `Upacara`, `Rapat`) atau manual, serta pemilihan peserta berdasarkan bidang, jabatan, nama spesifik, dan pengecualian nama.
+- Generate QR Code unik per sesi, scan kamera/token oleh pegawai, validasi SweetAlert2 saat simpan kehadiran, penguncian sesi, dan ekspor Excel.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### 6. Pajak Kendaraan Dinas
+- Daftar kendaraan dinas beserta status pajak tahunan dan 5 tahunan.
+- Banner peringatan pajak mendesak, penandaan pajak sudah bayar (otomatis membuat periode jatuh tempo berikutnya), serta hak kelola untuk `admin` dan `pengelola_kendaraan`.
 
-## Agentic Development
+### 7. Notifikasi Realtime, Tema & Tampilan Responsif
+- Notifikasi realtime berbasis Server-Sent Events (SSE) dan Web Push dengan pengaturan suara notifikasi.
+- Dukungan **Dark Mode / Light Mode** dan navigasi responsif desktop maupun mobile sidebar.
+- Asisten **Chatbot AI** terintegrasi untuk membantu pengguna.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
 
-```bash
-composer require laravel/boost --dev
+## Tech Stack
 
-php artisan boost:install
-```
+### Backend
+- **PHP** `^8.3`
+- **Laravel Framework** `^13.17`
+- **Laravel Breeze** `^2.4` & **Laravel Tinker** `^3.0`
+- **Maatwebsite Excel** (`maatwebsite/excel` `^4.0`) — ekspor data Excel
+- **Simple QRCode** (`simplesoftwareio/simple-qrcode` `^4.2`) — generator QR Code absensi
+- **Google API Client** (`google/apiclient` `^2.20`) — integrasi Google Drive
+- **Google Gemini PHP** (`google-gemini-php/laravel` `^2.0`) — integrasi AI
+- **Laravel WebPush** (`laravel-notification-channels/webpush` `^13.0`) — push notification
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Frontend
+- **Tailwind CSS** (`^3.1.0`) + `@tailwindcss/forms`
+- **Alpine.js** (`^3.4.2`)
+- **SweetAlert2** (`^11.26.25`)
+- **Vite** (`^8.0.0`) & `laravel-vite-plugin` (`^3.1`)
+- **Laravel Echo** (`^2.5.0`) & **Pusher JS** (`^8.6.0`)
 
-## Contributing
+### Development & Testing
+- **PHPUnit** (`^12.5.12`)
+- **Laravel Pint** (`^1.27`)
+- **Laravel Boost** (`^2.10`), **Laravel Pail** (`^1.2.5`), **Laravel IDE Helper** (`^3.7`)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Instalasi & Menjalankan Secara Lokal
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+1. **Install dependency PHP & Node.js**
+   ```bash
+   composer install
+   npm install
+   ```
 
-## Security Vulnerabilities
+2. **Siapkan environment & application key**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   Sesuaikan konfigurasi database (`DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`) dan kredensial layanan (Google Drive / Gemini / Groq) pada file `.env`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+3. **Jalankan migrasi database & storage link**
+   ```bash
+   php artisan migrate
+   php artisan storage:link
+   ```
 
-## License
+4. **Build aset frontend**
+   ```bash
+   npm run build
+   ```
+   Atau gunakan mode pengembangan:
+   ```bash
+   npm run dev
+   ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+5. **Jalankan server**
+   ```bash
+   php artisan serve
+   ```
+   Atau akses melalui virtual host Laragon sesuai konfigurasi lokal Anda.
+
+---
+
+## Pengujian & Code Formatting
+
+- Menjalankan test suite:
+  ```bash
+  php artisan test
+  ```
+- Merapikan format kode PHP dengan Laravel Pint:
+  ```bash
+  vendor/bin/pint
+  ```

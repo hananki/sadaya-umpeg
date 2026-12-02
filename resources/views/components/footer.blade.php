@@ -53,12 +53,14 @@
                             </li>
 
                             @if($user?->hasRole(['admin', 'pengelola_surat']))
-                                <li>
-                                    <a href="{{ route('admin.dashboard.surat') }}"
-                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.surat') ? 'text-white font-bold' : '' }}">
-                                        Dashboard Surat
-                                    </a>
-                                </li>
+                                @if($user?->hasRole('pengelola_surat'))
+                                    <li>
+                                        <a href="{{ route('admin.dashboard.surat') }}"
+                                           class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.surat') ? 'text-white font-bold' : '' }}">
+                                            Dashboard Surat
+                                        </a>
+                                    </li>
+                                @endif
                                 <li>
                                     <a href="{{ route('admin.kelolasurat.index') }}"
                                        class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kelolasurat.*') ? 'text-white font-bold' : '' }}">
@@ -68,12 +70,14 @@
                             @endif
 
                             @if($user?->hasRole(['admin', 'pengelola_aula']))
-                                <li>
-                                    <a href="{{ route('admin.dashboard.aula') }}"
-                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.aula') ? 'text-white font-bold' : '' }}">
-                                        Dashboard Aula
-                                    </a>
-                                </li>
+                                @if($user?->hasRole('pengelola_aula'))
+                                    <li>
+                                        <a href="{{ route('admin.dashboard.aula') }}"
+                                           class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.aula') ? 'text-white font-bold' : '' }}">
+                                            Dashboard Aula
+                                        </a>
+                                    </li>
+                                @endif
                                 <li>
                                     <a href="{{ route('admin.kelolabooking.index') }}"
                                        class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kelolabooking.*') ? 'text-white font-bold' : '' }}">
@@ -89,12 +93,14 @@
                             @endif
 
                             @if($user?->hasRole(['admin', 'pengelola_absensi']))
-                                <li>
-                                    <a href="{{ route('admin.dashboard.absensi') }}"
-                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.absensi') ? 'text-white font-bold' : '' }}">
-                                        Dashboard Absensi
-                                    </a>
-                                </li>
+                                @if($user?->hasRole('pengelola_absensi'))
+                                    <li>
+                                        <a href="{{ route('admin.dashboard.absensi') }}"
+                                           class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.absensi') ? 'text-white font-bold' : '' }}">
+                                            Dashboard Absensi
+                                        </a>
+                                    </li>
+                                @endif
                                 <li>
                                     <a href="{{ route('admin.absensi.index') }}"
                                        class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.absensi.*') ? 'text-white font-bold' : '' }}">
@@ -104,12 +110,14 @@
                             @endif
 
                             @if($user?->hasRole(['admin', 'pengelola_kendaraan']))
-                                <li>
-                                    <a href="{{ route('admin.dashboard.kendaraan') }}"
-                                       class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.kendaraan') ? 'text-white font-bold' : '' }}">
-                                        Dashboard Kendaraan
-                                    </a>
-                                </li>
+                                @if($user?->hasRole('pengelola_kendaraan'))
+                                    <li>
+                                        <a href="{{ route('admin.dashboard.kendaraan') }}"
+                                           class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.dashboard.kendaraan') ? 'text-white font-bold' : '' }}">
+                                            Dashboard Kendaraan
+                                        </a>
+                                    </li>
+                                @endif
                                 <li>
                                     <a href="{{ route('admin.kendaraan.index') }}"
                                        class="inline-flex items-center gap-2 text-white/80 transition hover:text-white {{ request()->routeIs('admin.kendaraan.*') ? 'text-white font-bold' : '' }}">

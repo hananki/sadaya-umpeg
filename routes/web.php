@@ -19,12 +19,13 @@ use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RiwayatController;
 use App\Http\Controllers\SuratController;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // ========== HALAMAN UTAMA ==========
 Route::get('/', function (Request $request) {
-    /** @var \App\Models\User|null $user */
+    /** @var User|null $user */
     $user = $request->user();
 
     if ($user !== null) {
@@ -32,16 +33,16 @@ Route::get('/', function (Request $request) {
             return redirect()->route('admin.dashboard.index');
         }
         if ($user->isPengelolaSurat()) {
-            return redirect()->route('admin.kelolasurat.index');
+            return redirect()->route('admin.dashboard.surat');
         }
         if ($user->isPengelolaAula()) {
-            return redirect()->route('admin.kelolabooking.index');
+            return redirect()->route('admin.dashboard.aula');
         }
         if ($user->isPengelolaAbsensi()) {
-            return redirect()->route('admin.absensi.index');
+            return redirect()->route('admin.dashboard.absensi');
         }
         if ($user->isPengelolaKendaraan()) {
-            return redirect()->route('admin.kendaraan.index');
+            return redirect()->route('admin.dashboard.kendaraan');
         }
 
         return redirect()->route('admin.dashboard.index');
@@ -170,7 +171,6 @@ Route::middleware(['auth', 'cek.status'])->group(function () {
         ->name('chatbot.clear-history');
 });
 
-
 // ==========================================================
 // ========== ROUTE ADMIN & STAFF ===========================
 // ==========================================================
@@ -183,7 +183,6 @@ Route::middleware(['auth', 'cek.status'])
         // ===== DASHBOARD =====
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
     });
-
 
 // 1. RUTE HANYA UNTUK ADMIN (Akses Penuh)
 Route::middleware(['auth', 'cek.status', 'role:admin'])

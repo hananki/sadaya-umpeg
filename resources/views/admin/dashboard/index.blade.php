@@ -66,19 +66,19 @@
 @section('title', 'Dashboard - Sadaya Umpeg')
 
 @section('content')
-<div class="space-y-6 bg-slate-50 min-h-screen pb-10">
+<div class="space-y-4 sm:space-y-6 bg-slate-50 min-h-screen pb-10 overflow-x-hidden">
 
     <!-- Header Card (Warna Navbar) -->
-    <div class="bg-gradient-to-r from-green-500 via-teal-600 to-blue-600 rounded-2xl shadow-lg p-6 sm:p-8 overflow-hidden relative">
+    <div class="bg-gradient-to-r from-green-500 via-teal-600 to-blue-600 rounded-2xl shadow-lg p-5 sm:p-8 overflow-hidden relative">
         <div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-white/10 pointer-events-none rotate-anim"></div>
         <div class="absolute bottom-0 left-0 -ml-16 -mb-16 w-48 h-48 rounded-full bg-black/10 pointer-events-none rotate-anim-reverse"></div>
 
         <div class="relative z-10">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/20 text-white backdrop-blur-sm border border-white/25 mb-3">
                 <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
-                Dashboard Utama · Semua Role
+                Dashboard Utama
             </span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-sm">Dashboard Sadaya Umpeg</h1>
+            <h1 class="text-xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-sm">Dashboard Sadaya Umpeg</h1>
             <p class="text-sm sm:text-base text-teal-50 mt-1.5 leading-relaxed">
                 Selamat datang kembali, <strong>{{ Auth::user()->name }}</strong>! Berikut adalah ringkasan aktivitas sistem hari ini.
             </p>
@@ -88,19 +88,19 @@
     <!-- ===================================================== -->
     <!-- BARIS 1: Kartu Statistik                              -->
     <!-- ===================================================== -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-5">
         <!-- Users Card -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Total Pengguna</p>
-                    <p class="text-3xl font-extrabold text-slate-900">{{ $totalUsers }}</p>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $totalUsers }}</p>
                     <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-green-500"></span>
                         <span class="text-green-600 font-bold">{{ $activePegawai }}</span> aktif
                     </p>
                 </div>
-                <div class="bg-blue-50 p-3 rounded-xl text-blue-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
+                <div class="bg-blue-50 p-2.5 sm:p-3 rounded-xl text-blue-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-2a6 6 0 0112 0v2zm0 0h6v-2a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
                     </svg>
@@ -109,17 +109,17 @@
         </div>
 
         <!-- Bookings Card -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Total Booking</p>
-                    <p class="text-3xl font-extrabold text-slate-900">{{ $totalBookings }}</p>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $totalBookings }}</p>
                     <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                         <span class="text-amber-600 font-bold">{{ $pendingBookings }}</span> menunggu
                     </p>
                 </div>
-                <div class="bg-amber-50 p-3 rounded-xl text-amber-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
+                <div class="bg-amber-50 p-2.5 sm:p-3 rounded-xl text-amber-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                     </svg>
@@ -128,17 +128,17 @@
         </div>
 
         <!-- Kendaraan Card -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Total Kendaraan</p>
-                    <p class="text-3xl font-extrabold text-slate-900">{{ $totalKendaraan }}</p>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $totalKendaraan }}</p>
                     <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-red-500"></span>
                         <span class="text-red-600 font-bold">{{ $jumlahKendaraanPerluPajak }}</span> perlu pajak
                     </p>
                 </div>
-                <div class="bg-indigo-50 p-3 rounded-xl text-indigo-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
+                <div class="bg-indigo-50 p-2.5 sm:p-3 rounded-xl text-indigo-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 104 0m-4 0a2 2 0 104 0m0 0h2a2 2 0 002-2v-4a2 2 0 00-2-2H9m2 0V6a2 2 0 00-2-2H7a2 2 0 00-2 2v11a2 2 0 002 2h2m0 0H7m2 0h2"></path>
                     </svg>
@@ -147,17 +147,17 @@
         </div>
 
         <!-- Aula Card -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Total Aula</p>
-                    <p class="text-3xl font-extrabold text-slate-900">{{ $totalAula }}</p>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $totalAula }}</p>
                     <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                         <span class="text-emerald-600 font-bold">{{ $activeAula }}</span> aktif
                     </p>
                 </div>
-                <div class="bg-purple-50 p-3 rounded-xl text-purple-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
+                <div class="bg-purple-50 p-2.5 sm:p-3 rounded-xl text-purple-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
                     </svg>
@@ -166,17 +166,17 @@
         </div>
 
         <!-- Absensi Card -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group sm:col-span-2 lg:col-span-1">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 group col-span-2 lg:col-span-1">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">Total Absensi</p>
-                    <p class="text-3xl font-extrabold text-slate-900">{{ $totalAbsensi }}</p>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-slate-900">{{ $totalAbsensi }}</p>
                     <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-teal-500"></span>
                         <span class="text-teal-600 font-bold">{{ $hadir }}</span> hadir
                     </p>
                 </div>
-                <div class="bg-teal-50 p-3 rounded-xl text-teal-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
+                <div class="bg-teal-50 p-2.5 sm:p-3 rounded-xl text-teal-600 group-hover:scale-110 transition-transform duration-300 shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>
@@ -194,7 +194,7 @@
         <div class="flex flex-col gap-5 lg:col-span-1">
 
             <!-- Booking Status Summary -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col flex-1">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col flex-1">
                 <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
                     <svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
                     Status Booking
@@ -224,7 +224,7 @@
             </div>
 
             <!-- Absensi Status Summary (Per Sesi / Semua Sesi) -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col flex-1" x-data="absensiStatusCard()">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col flex-1" x-data="absensiStatusCard()">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
                         <svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -265,7 +265,7 @@
         </div>
 
         <!-- Kolom kanan: Pajak Kendaraan (1 kendaraan = 1 kartu, semua pajaknya di dalamnya) -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col lg:col-span-2">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div class="flex flex-wrap items-center gap-2">
                     <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
@@ -289,7 +289,7 @@
             </div>
 
             @if($kendaraanGroups->count() > 0)
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1 flex-1 content-start" style="max-height: 34rem;">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1 flex-1 content-start max-h-96 sm:max-h-[34rem]">
                     @foreach($kendaraanGroups as $grup)
                         @php
                             $k = $grup['kendaraan'];
@@ -369,7 +369,7 @@
     <!-- ===================================================== -->
     <!-- BARIS 3: Kalender Booking Aula                        -->
     <!-- ===================================================== -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5" x-data="aulaBookingCalendar()">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5" x-data="aulaBookingCalendar()">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-5">
             <div>
                 <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
@@ -382,7 +382,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <select x-model="selectedAulaId" class="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <select x-model="selectedAulaId" class="w-full sm:w-auto text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
                     <option value="">Semua Aula ({{ $calendarAulas->count() }})</option>
                     @foreach($calendarAulas as $aulaItem)
                         <option value="{{ $aulaItem['id'] }}">{{ $aulaItem['nama'] }}</option>
@@ -404,26 +404,26 @@
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
             <!-- Grid Kalender -->
             <div class="xl:col-span-2">
-                <div class="grid grid-cols-7 gap-1.5 text-center mb-2">
-                    <div class="text-[11px] font-bold text-slate-500 py-1">SEN</div>
-                    <div class="text-[11px] font-bold text-slate-500 py-1">SEL</div>
-                    <div class="text-[11px] font-bold text-slate-500 py-1">RAB</div>
-                    <div class="text-[11px] font-bold text-slate-500 py-1">KAM</div>
-                    <div class="text-[11px] font-bold text-slate-500 py-1">JUM</div>
-                    <div class="text-[11px] font-bold text-rose-500 py-1">SAB</div>
-                    <div class="text-[11px] font-bold text-rose-500 py-1">MIN</div>
+                <div class="grid grid-cols-7 gap-1 sm:gap-1.5 text-center mb-2">
+                    <div class="text-[10px] sm:text-[11px] font-bold text-slate-500 py-1">SEN</div>
+                    <div class="text-[10px] sm:text-[11px] font-bold text-slate-500 py-1">SEL</div>
+                    <div class="text-[10px] sm:text-[11px] font-bold text-slate-500 py-1">RAB</div>
+                    <div class="text-[10px] sm:text-[11px] font-bold text-slate-500 py-1">KAM</div>
+                    <div class="text-[10px] sm:text-[11px] font-bold text-slate-500 py-1">JUM</div>
+                    <div class="text-[10px] sm:text-[11px] font-bold text-rose-500 py-1">SAB</div>
+                    <div class="text-[10px] sm:text-[11px] font-bold text-rose-500 py-1">MIN</div>
                 </div>
 
-                <div class="grid grid-cols-7 gap-1.5">
+                <div class="grid grid-cols-7 gap-1 sm:gap-1.5">
                     <template x-for="blank in leadingBlanks" :key="'blank-' + blank">
-                        <div class="h-16 sm:h-20 rounded-xl bg-slate-50/60 border border-slate-100"></div>
+                        <div class="h-14 sm:h-20 rounded-xl bg-slate-50/60 border border-slate-100"></div>
                     </template>
 
                     <template x-for="day in daysInMonth" :key="day.dateStr">
                         <button type="button"
                                 @click="selectedDate = day.dateStr"
                                 :class="[
-                                    'h-16 sm:h-20 p-1.5 sm:p-2 rounded-xl border text-left flex flex-col justify-between transition-all',
+                                    'h-14 sm:h-20 p-1 sm:p-2 rounded-xl border text-left flex flex-col justify-between transition-all',
                                     selectedDate === day.dateStr ? 'ring-2 ring-teal-500 border-teal-500 shadow-sm' : 'border-slate-200 hover:border-teal-300',
                                     day.status === 'full' ? 'bg-rose-50/80' : (day.status === 'partial' ? 'bg-amber-50/80' : 'bg-emerald-50/60')
                                 ]">
@@ -538,7 +538,7 @@
     <!-- ===================================================== -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- 5 User Paling Sering Hadir -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col h-full">
             <div class="flex items-center justify-between gap-2 mb-4">
                 <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
                     <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -587,7 +587,7 @@
         </div>
 
         <!-- 5 User Sering Tidak Hadir -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col h-full">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col h-full">
             <div class="flex items-center justify-between gap-2 mb-4">
                 <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
                     <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -640,16 +640,16 @@
     <!-- BARIS 5: Grafik Tren (2/3) + Status Absensi (1/3)     -->
     <!-- ===================================================== -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 lg:col-span-2">
             <h3 class="text-base font-bold text-slate-800 mb-4">Booking Trend (12 Bulan)</h3>
-            <div class="relative w-full" style="height: 280px;">
+            <div class="relative w-full h-64 sm:h-[280px]">
                 <canvas id="bookingTrendChart"></canvas>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
             <h3 class="text-base font-bold text-slate-800 mb-4">Status Absensi</h3>
-            <div class="relative w-full flex justify-center" style="height: 280px;">
+            <div class="relative w-full flex justify-center h-64 sm:h-[280px]">
                 <canvas id="absensiChart"></canvas>
             </div>
         </div>
@@ -659,8 +659,8 @@
     <!-- BARIS 6: Booking Terbaru (2/3) + Status Pajak (1/3)   -->
     <!-- ===================================================== -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col lg:col-span-2">
-            <div class="flex items-center justify-between mb-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col lg:col-span-2">
+            <div class="flex items-center justify-between gap-2 mb-4">
                 <h3 class="text-base font-bold text-slate-800">Booking Terbaru</h3>
                 <a href="{{ $canManageBooking ? route('admin.kelolabooking.index') : route('booking.index') }}" class="text-teal-600 hover:text-teal-700 text-sm font-bold transition-colors">
                     Lihat Semua →
@@ -670,17 +670,17 @@
                 <table class="w-full text-sm">
                     <thead class="border-b border-slate-200 bg-slate-50">
                         <tr>
-                            <th class="text-left py-3 px-4 font-bold text-slate-600 rounded-tl-lg">Pengguna</th>
-                            <th class="text-left py-3 px-4 font-bold text-slate-600">Aula</th>
-                            <th class="text-left py-3 px-4 font-bold text-slate-600 rounded-tr-lg">Status</th>
+                            <th class="text-left py-3 px-3 sm:px-4 font-bold text-slate-600 rounded-tl-lg">Pengguna</th>
+                            <th class="text-left py-3 px-3 sm:px-4 font-bold text-slate-600">Aula</th>
+                            <th class="text-left py-3 px-3 sm:px-4 font-bold text-slate-600 rounded-tr-lg">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($recentBookings as $booking)
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="py-3 px-4 text-slate-900 font-medium">{{ $booking->user->name }}</td>
-                                <td class="py-3 px-4 text-slate-600">{{ $booking->aula->nama ?? 'N/A' }}</td>
-                                <td class="py-3 px-4">
+                                <td class="py-3 px-3 sm:px-4 text-slate-900 font-medium">{{ $booking->user->name }}</td>
+                                <td class="py-3 px-3 sm:px-4 text-slate-600">{{ $booking->aula->nama ?? 'N/A' }}</td>
+                                <td class="py-3 px-3 sm:px-4">
                                     <span class="px-2.5 py-1 text-xs font-bold rounded-md border {{ $statusBadgeClasses($booking->status) }}">
                                         {{ ucfirst($booking->status) }}
                                     </span>
@@ -696,9 +696,9 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col">
             <h3 class="text-base font-bold text-slate-800 mb-4">Status Pajak Kendaraan</h3>
-            <div class="relative w-full flex-1" style="min-height: 260px;">
+            <div class="relative w-full flex-1 min-h-[240px] sm:min-h-[260px]">
                 <canvas id="kendaraanChart"></canvas>
             </div>
         </div>

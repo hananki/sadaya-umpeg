@@ -155,7 +155,7 @@
                     </button>
 
                     <!-- Profil Dropdown (Hanya Desktop) -->
-                    <div class="hidden md:block relative" x-data="{ open: false }" @click.away="open = false">
+                    <div class="hidden md:block relative" x-data="{ open: false, adminFlyout: false }" @click.away="open = false; adminFlyout = false">
 
                         @if($isAdmin)
                             <button @click="open = !open"
@@ -198,7 +198,25 @@
 
                                 <!-- MENU PANEL (HANYA UNTUK ADMIN & PENGELOLA) -->
                                 @if($isPanelUser)
-                                    <div class="px-4 pt-2 pb-1 text-xs font-semibold text-teal-600 tracking-wider">{{ $menuTitle }}</div>
+                                    <div class="relative" @mouseenter="adminFlyout = true" @mouseleave="adminFlyout = false">
+                                        <button type="button" @click="adminFlyout = !adminFlyout"
+                                                class="group flex w-full items-center justify-between gap-3 px-4 py-2.5 text-sm border-l-2 border-transparent text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 hover:border-teal-600 transition-all">
+                                            <span class="flex items-center gap-3">
+                                                <svg class="w-4 h-4 text-gray-400 group-hover:text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                                                </svg>
+                                                {{ $menuTitle }}
+                                            </span>
+                                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                                            </svg>
+                                        </button>
+
+                                        <div x-show="adminFlyout" x-cloak
+                                             x-transition:enter="transition ease-out duration-100"
+                                             x-transition:enter-start="opacity-0 translate-x-1"
+                                             x-transition:enter-end="opacity-100 translate-x-0"
+                                             class="absolute right-full top-0 w-64 max-h-[80vh] overflow-y-auto rounded-xl shadow-xl bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 ring-1 ring-black ring-opacity-5 z-50">
 
                                     {{-- Dashboard (Bisa dilihat semua staf) --}}
                                     <a href="{{ route('admin.dashboard.index') }}"
@@ -214,16 +232,18 @@
 
                                     {{-- MENU PENGELOLA SURAT --}}
                                     @if($user?->hasRole(['admin', 'pengelola_surat']))
-                                        <a href="{{ route('admin.dashboard.surat') }}"
-                                           class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
-                                                  {{ request()->routeIs('admin.dashboard.surat')
-                                                      ? 'bg-amber-50 text-amber-600 border-amber-500 font-semibold'
-                                                      : 'text-gray-700 border-transparent hover:bg-amber-50 hover:text-amber-600 hover:border-amber-500' }}">
-                                            <svg class="w-4 h-4 transition-colors {{ request()->routeIs('admin.dashboard.surat') ? 'text-amber-600' : 'text-gray-400 group-hover:text-amber-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                                            </svg>
-                                            Dashboard Surat
-                                        </a>
+                                        @if($user?->hasRole('pengelola_surat'))
+                                            <a href="{{ route('admin.dashboard.surat') }}"
+                                               class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
+                                                      {{ request()->routeIs('admin.dashboard.surat')
+                                                          ? 'bg-amber-50 text-amber-600 border-amber-500 font-semibold'
+                                                          : 'text-gray-700 border-transparent hover:bg-amber-50 hover:text-amber-600 hover:border-amber-500' }}">
+                                                <svg class="w-4 h-4 transition-colors {{ request()->routeIs('admin.dashboard.surat') ? 'text-amber-600' : 'text-gray-400 group-hover:text-amber-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                                </svg>
+                                                Dashboard Surat
+                                            </a>
+                                        @endif
 
                                         <a href="{{ route('admin.kelolasurat.index') }}"
                                            class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
@@ -239,16 +259,18 @@
 
                                     {{-- MENU PENGELOLA AULA --}}
                                     @if($user?->hasRole(['admin', 'pengelola_aula']))
-                                        <a href="{{ route('admin.dashboard.aula') }}"
-                                           class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
-                                                  {{ request()->routeIs('admin.dashboard.aula')
-                                                      ? 'bg-indigo-50 text-indigo-600 border-indigo-500 font-semibold'
-                                                      : 'text-gray-700 border-transparent hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-500' }}">
-                                            <svg class="w-4 h-4 transition-colors {{ request()->routeIs('admin.dashboard.aula') ? 'text-indigo-600' : 'text-gray-400 group-hover:text-indigo-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                                            </svg>
-                                            Dashboard Aula
-                                        </a>
+                                        @if($user?->hasRole('pengelola_aula'))
+                                            <a href="{{ route('admin.dashboard.aula') }}"
+                                               class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
+                                                      {{ request()->routeIs('admin.dashboard.aula')
+                                                          ? 'bg-indigo-50 text-indigo-600 border-indigo-500 font-semibold'
+                                                          : 'text-gray-700 border-transparent hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-500' }}">
+                                                <svg class="w-4 h-4 transition-colors {{ request()->routeIs('admin.dashboard.aula') ? 'text-indigo-600' : 'text-gray-400 group-hover:text-indigo-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                                </svg>
+                                                Dashboard Aula
+                                            </a>
+                                        @endif
 
                                         <a href="{{ route('admin.kelolabooking.index') }}"
                                            class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
@@ -275,16 +297,18 @@
 
                                     {{-- MENU PENGELOLA ABSENSI --}}
                                     @if($user?->hasRole(['admin', 'pengelola_absensi']))
-                                        <a href="{{ route('admin.dashboard.absensi') }}"
-                                           class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
-                                                  {{ request()->routeIs('admin.dashboard.absensi')
-                                                      ? 'bg-pink-50 text-pink-600 border-pink-500 font-semibold'
-                                                      : 'text-gray-700 border-transparent hover:bg-pink-50 hover:text-pink-600 hover:border-pink-500' }}">
-                                            <svg class="w-4 h-4 transition-colors {{ request()->routeIs('admin.dashboard.absensi') ? 'text-pink-600' : 'text-gray-400 group-hover:text-pink-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                                            </svg>
-                                            Dashboard Absensi
-                                        </a>
+                                        @if($user?->hasRole('pengelola_absensi'))
+                                            <a href="{{ route('admin.dashboard.absensi') }}"
+                                               class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
+                                                      {{ request()->routeIs('admin.dashboard.absensi')
+                                                          ? 'bg-pink-50 text-pink-600 border-pink-500 font-semibold'
+                                                          : 'text-gray-700 border-transparent hover:bg-pink-50 hover:text-pink-600 hover:border-pink-500' }}">
+                                                <svg class="w-4 h-4 transition-colors {{ request()->routeIs('admin.dashboard.absensi') ? 'text-pink-600' : 'text-gray-400 group-hover:text-pink-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                                </svg>
+                                                Dashboard Absensi
+                                            </a>
+                                        @endif
 
                                         <a href="{{ route('admin.absensi.index') }}"
                                            class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
@@ -300,16 +324,18 @@
 
                                     {{-- MENU PENGELOLA KENDARAAN --}}
                                     @if($user?->hasRole(['admin', 'pengelola_kendaraan']))
-                                        <a href="{{ route('admin.dashboard.kendaraan') }}"
-                                           class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
-                                                  {{ request()->routeIs('admin.dashboard.kendaraan')
-                                                      ? 'bg-emerald-50 text-emerald-600 border-emerald-500 font-semibold'
-                                                      : 'text-gray-700 border-transparent hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-500' }}">
-                                            <svg class="w-4 h-4 transition-colors {{ request()->routeIs('admin.dashboard.kendaraan') ? 'text-emerald-600' : 'text-gray-400 group-hover:text-emerald-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                                            </svg>
-                                            Dashboard Kendaraan
-                                        </a>
+                                        @if($user?->hasRole('pengelola_kendaraan'))
+                                            <a href="{{ route('admin.dashboard.kendaraan') }}"
+                                               class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
+                                                      {{ request()->routeIs('admin.dashboard.kendaraan')
+                                                          ? 'bg-emerald-50 text-emerald-600 border-emerald-500 font-semibold'
+                                                          : 'text-gray-700 border-transparent hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-500' }}">
+                                                <svg class="w-4 h-4 transition-colors {{ request()->routeIs('admin.dashboard.kendaraan') ? 'text-emerald-600' : 'text-gray-400 group-hover:text-emerald-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                                </svg>
+                                                Dashboard Kendaraan
+                                            </a>
+                                        @endif
 
                                         <a href="{{ route('admin.kendaraan.index') }}"
                                            class="group flex items-center gap-3 px-4 py-2.5 text-sm border-l-2 transition-all
@@ -349,7 +375,8 @@
                                         </a>
                                     @endif
 
-                                    <div class="border-t my-1"></div>
+                                        </div>
+                                    </div>
                                 @endif
 
                                 <!-- MENU USER -->
@@ -539,28 +566,41 @@
 
             <!-- MOBILE ADMIN / PENGELOLA MENU -->
             @if($isPanelUser)
-                <div class="px-3 pt-2 pb-1 text-xs font-semibold text-teal-600 tracking-wider">{{ $menuTitle }}</div>
+                <details class="group rounded-md">
+                    <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 rounded-md text-sm font-semibold text-teal-600 hover:bg-teal-50 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
+                        <span>{{ $menuTitle }}</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </summary>
+                    <div class="mt-1 ml-2 pl-2 border-l border-gray-200 dark:border-slate-700 space-y-0.5">
                 
                 <a href="{{ route('admin.dashboard.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.dashboard.index') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Dashboard Utama</a>
                 
                 @if($user?->hasRole(['admin', 'pengelola_surat']))
-                    <a href="{{ route('admin.dashboard.surat') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-slate-800 hover:text-amber-600 {{ request()->routeIs('admin.dashboard.surat') ? 'bg-amber-50 dark:bg-slate-800 text-amber-600 font-semibold' : '' }}">Dashboard Surat</a>
+                    @if($user?->hasRole('pengelola_surat'))
+                        <a href="{{ route('admin.dashboard.surat') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-slate-800 hover:text-amber-600 {{ request()->routeIs('admin.dashboard.surat') ? 'bg-amber-50 dark:bg-slate-800 text-amber-600 font-semibold' : '' }}">Dashboard Surat</a>
+                    @endif
                     <a href="{{ route('admin.kelolasurat.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.kelolasurat.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Surat</a>
                 @endif
                 
                 @if($user?->hasRole(['admin', 'pengelola_aula']))
-                    <a href="{{ route('admin.dashboard.aula') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-slate-800 hover:text-indigo-600 {{ request()->routeIs('admin.dashboard.aula') ? 'bg-indigo-50 dark:bg-slate-800 text-indigo-600 font-semibold' : '' }}">Dashboard Aula</a>
+                    @if($user?->hasRole('pengelola_aula'))
+                        <a href="{{ route('admin.dashboard.aula') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-slate-800 hover:text-indigo-600 {{ request()->routeIs('admin.dashboard.aula') ? 'bg-indigo-50 dark:bg-slate-800 text-indigo-600 font-semibold' : '' }}">Dashboard Aula</a>
+                    @endif
                     <a href="{{ route('admin.kelolabooking.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.kelolabooking.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Booking</a>
                     <a href="{{ route('admin.aula.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.aula.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Aula</a>
                 @endif
                 
                 @if($user?->hasRole(['admin', 'pengelola_absensi']))
-                    <a href="{{ route('admin.dashboard.absensi') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-pink-50 dark:hover:bg-slate-800 hover:text-pink-600 {{ request()->routeIs('admin.dashboard.absensi') ? 'bg-pink-50 dark:bg-slate-800 text-pink-600 font-semibold' : '' }}">Dashboard Absensi</a>
+                    @if($user?->hasRole('pengelola_absensi'))
+                        <a href="{{ route('admin.dashboard.absensi') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-pink-50 dark:hover:bg-slate-800 hover:text-pink-600 {{ request()->routeIs('admin.dashboard.absensi') ? 'bg-pink-50 dark:bg-slate-800 text-pink-600 font-semibold' : '' }}">Dashboard Absensi</a>
+                    @endif
                     <a href="{{ route('admin.absensi.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.absensi.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Absensi</a>
                 @endif
 
                 @if($user?->hasRole(['admin', 'pengelola_kendaraan']))
-                    <a href="{{ route('admin.dashboard.kendaraan') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-600 {{ request()->routeIs('admin.dashboard.kendaraan') ? 'bg-emerald-50 dark:bg-slate-800 text-emerald-600 font-semibold' : '' }}">Dashboard Kendaraan</a>
+                    @if($user?->hasRole('pengelola_kendaraan'))
+                        <a href="{{ route('admin.dashboard.kendaraan') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-emerald-50 dark:hover:bg-slate-800 hover:text-emerald-600 {{ request()->routeIs('admin.dashboard.kendaraan') ? 'bg-emerald-50 dark:bg-slate-800 text-emerald-600 font-semibold' : '' }}">Dashboard Kendaraan</a>
+                    @endif
                     <a href="{{ route('admin.kendaraan.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.kendaraan.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Kendaraan</a>
                 @endif
                 
@@ -568,6 +608,8 @@
                     <a href="{{ route('admin.kelolaakun.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.kelolaakun.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Kelola Akun</a>
                     <a href="{{ route('admin.settings.index') }}" class="block px-3 py-2 rounded-md text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-600 {{ request()->routeIs('admin.settings.*') ? 'bg-teal-50 dark:bg-slate-800 text-teal-600' : '' }}">Pengaturan Sistem</a>
                 @endif
+                    </div>
+                </details>
                 <div class="border-t dark:border-slate-700 my-2"></div>
             @endif
 

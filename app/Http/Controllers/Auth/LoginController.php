@@ -72,7 +72,7 @@ class LoginController extends Controller
             $request->session()->regenerate();
             $request->session()->put('login_started_at', now()->timestamp);
 
-            /** @var \App\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
 
             // ==========================================
@@ -82,16 +82,16 @@ class LoginController extends Controller
                 return redirect()->route('admin.dashboard.index');
             }
             if ($user->isPengelolaSurat()) {
-                return redirect()->route('admin.kelolasurat.index');
+                return redirect()->route('admin.dashboard.surat');
             }
             if ($user->isPengelolaAula()) {
-                return redirect()->route('admin.kelolabooking.index');
+                return redirect()->route('admin.dashboard.aula');
             }
             if ($user->isPengelolaAbsensi()) {
-                return redirect()->route('admin.absensi.index');
+                return redirect()->route('admin.dashboard.absensi');
             }
             if ($user->isPengelolaKendaraan()) {
-                return redirect()->route('admin.kendaraan.index');
+                return redirect()->route('admin.dashboard.kendaraan');
             }
 
             return redirect()->route('admin.dashboard.index');
