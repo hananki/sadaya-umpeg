@@ -67,6 +67,30 @@ Aplikasi web layanan administrasi umum dan kepegawaian berbasis Laravel untuk pe
 
 ---
 
+## Perintah Install Package (Terminal)
+
+Jika meng-clone projek ini langsung, cukup jalankan `composer install` dan `npm install` karena seluruh package sudah tercatat di `composer.json` dan `package.json`. Berikut daftar perintah terminal per package apabila ingin menginstall ulang atau memasang secara manual:
+
+### 1. Package Backend (Composer)
+```bash
+# Package utama (Gemini AI, Google Drive API, WebPush, Export Excel, QR Code)
+composer require google-gemini-php/laravel google/apiclient laravel-notification-channels/webpush maatwebsite/excel simplesoftwareio/simple-qrcode
+
+# Package development (Breeze, Pint, Pail, IDE Helper, Boost)
+composer require --dev laravel/breeze laravel/pint laravel/pail barryvdh/laravel-ide-helper laravel/boost
+```
+
+### 2. Package Frontend (NPM)
+```bash
+# SweetAlert2 (notifikasi & dialog konfirmasi)
+npm install sweetalert2
+
+# Vite, Tailwind CSS, Alpine.js, Laravel Echo & Pusher JS
+npm install -D vite laravel-vite-plugin tailwindcss @tailwindcss/forms @tailwindcss/vite postcss autoprefixer alpinejs laravel-echo pusher-js concurrently
+```
+
+---
+
 ## Instalasi & Menjalankan Secara Lokal
 
 1. **Install dependency PHP & Node.js**
